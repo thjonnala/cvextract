@@ -36,6 +36,10 @@ parameters:
     displayName: Run what-if preview before deploying
     type: boolean
     default: true
+  - name: deployHosting
+    displayName: Provision App Service + Static Web App (requires App Service quota)
+    type: boolean
+    default: true
 
 variables:
   - group: cvextract-infra
@@ -73,6 +77,7 @@ stages:
                   --parameters $(parametersFile) \
                   --parameters environmentName=${{ parameters.environmentName }} \
                                location=${{ parameters.location }} \
+                               deployHosting=${{ parameters.deployHosting }} \
                                sqlAdminPassword='$(sqlAdminPassword)'
 
   # ---------------------------------------------------------------------------
@@ -106,6 +111,7 @@ stages:
                         --parameters $(parametersFile) \
                         --parameters environmentName=${{ parameters.environmentName }} \
                                      location=${{ parameters.location }} \
+                                     deployHosting=${{ parameters.deployHosting }} \
                                      sqlAdminPassword='$(sqlAdminPassword)'
 
                 - task: AzureCLI@2
