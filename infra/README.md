@@ -55,9 +55,20 @@ settings with keys, it already has enough) on the subscription or target resourc
 | `azureServiceConnection` | the service connection name from step 2 | no |
 | `sqlAdminPassword` | a strong SQL admin password | **yes** 🔒 |
 
-### 4. Create the environments (for approvals, optional)
-**Pipelines → Environments → New** → `cvextract-dev` (and `-test` / `-prod` as needed). Add approval
-checks here if you want a gate before resources are created.
+### 4. Create the environments + prod approval gate
+**Pipelines → Environments → New** → create `cvextract-dev`, `cvextract-test`, and `cvextract-prod`.
+Both pipelines reference `environment: cvextract-<environmentName>`, so the gate is enforced on the
+**Deploy / DeployApi / DeployFrontend** stages automatically.
+
+To require sign-off before anything is provisioned/deployed to **prod**:
+1. Open the **`cvextract-prod`** environment → **⋮ → Approvals and checks → +**.
+2. Add **Approvals**, list the approver(s), optionally set a timeout and "approvers can't approve
+   their own runs", then **Create**.
+3. (Optional, recommended for prod) also add a **Business Hours** check or a **Branch control**
+   check that restricts deploys to `main`.
+
+Now any run with `environmentName = prod` pauses at the deploy stage until an approver signs off;
+`dev`/`test` runs (different environments) proceed without a gate.
 
 ### 5. Create the pipelines
 **Pipelines → New pipeline →** select the repo **→ Existing Azure Pipelines YAML file**:
