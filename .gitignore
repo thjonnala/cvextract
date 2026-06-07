@@ -1,0 +1,30 @@
+# ---- .NET ----
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+.vs/
+
+# ---- EF Core (keep Migrations/, ignore design-time build output only) ----
+
+# ---- Node / Vite ----
+node_modules/
+frontend/dist/
+*.log
+npm-debug.log*
+
+# ---- Environment & secrets (NEVER commit) ----
+.env
+.env.local
+.env.*.local
+appsettings.Production.json
+appsettings.*.Local.json
+secrets.json
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+.idea/
+
+# ---- Claude Code (keep launch.json; ignore local machine settings) ----
+.claude/settings.local.json

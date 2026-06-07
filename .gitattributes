@@ -1,0 +1,13 @@
+# Normalize line endings: store as LF in the repo, check out native on Windows.
+* text=auto
+
+# Keep shell scripts and YAML as LF (they run on Linux build agents).
+*.sh   text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+
+# Treat common binaries as binary.
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary

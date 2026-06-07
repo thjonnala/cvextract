@@ -1,0 +1,44 @@
+@host = http://localhost:5218
+
+### List all roles (for the radio buttons)
+GET {{host}}/api/job-descriptions
+Accept: application/json
+
+### Get one role's full job description
+GET {{host}}/api/job-descriptions/full_stack_developer
+Accept: application/json
+
+### Get an unknown role -> 404
+GET {{host}}/api/job-descriptions/does_not_exist
+Accept: application/json
+
+### Analyze a CV (multipart). Point the path at a real .pdf/.docx on disk.
+# In VS Code REST Client, replace ./sample-cv.pdf with a real file path.
+POST {{host}}/api/resume/analyze
+Content-Type: multipart/form-data; boundary=----CvExtractBoundary
+
+------CvExtractBoundary
+Content-Disposition: form-data; name="roleKey"
+
+full_stack_developer
+------CvExtractBoundary
+Content-Disposition: form-data; name="file"; filename="sample-cv.pdf"
+Content-Type: application/pdf
+
+< ./sample-cv.pdf
+------CvExtractBoundary--
+
+### Analyze with a missing role -> 400
+POST {{host}}/api/resume/analyze
+Content-Type: multipart/form-data; boundary=----CvExtractBoundary
+
+------CvExtractBoundary
+Content-Disposition: form-data; name="roleKey"
+
+unknown_role
+------CvExtractBoundary
+Content-Disposition: form-data; name="file"; filename="sample-cv.pdf"
+Content-Type: application/pdf
+
+< ./sample-cv.pdf
+------CvExtractBoundary--

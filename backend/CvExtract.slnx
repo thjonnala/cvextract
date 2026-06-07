@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CvExtract.Api/CvExtract.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CvExtract.Api.Tests/CvExtract.Api.Tests.csproj" />
+  </Folder>
+</Solution>

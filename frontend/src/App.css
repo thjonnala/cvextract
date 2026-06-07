@@ -1,0 +1,288 @@
+.app {
+  max-width: 1024px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+
+.app__header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.app__header h1 {
+  font-size: 32px;
+  letter-spacing: -0.5px;
+}
+
+.app__header p {
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+.app__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 800px) {
+  .app__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ---- Role selector ---- */
+.role-selector {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.role-selector legend,
+.file-upload label {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.role-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.role-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.role-option:hover {
+  border-color: var(--primary);
+}
+
+.role-option:has(input:checked) {
+  border-color: var(--primary);
+  background: rgba(79, 70, 229, 0.06);
+}
+
+.role-option input {
+  accent-color: var(--primary);
+  width: 18px;
+  height: 18px;
+}
+
+/* ---- File upload ---- */
+.file-upload__row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.file-upload input[type='file'] {
+  font: inherit;
+}
+
+.file-upload__name {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 14px;
+  margin-top: 6px;
+}
+
+/* ---- Analyze button ---- */
+.analyze-btn {
+  align-self: flex-start;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 22px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.analyze-btn:hover:not(:disabled) {
+  background: var(--primary-dark);
+}
+
+.analyze-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---- Job description panel ---- */
+.jd-panel h3 {
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+
+.jd-panel h4 {
+  margin: 16px 0 8px;
+  font-size: 15px;
+}
+
+.jd-panel p {
+  color: var(--text-muted);
+}
+
+.jd-panel--muted {
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  text-align: center;
+}
+
+.skill-chips {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.skill-chip {
+  background: rgba(79, 70, 229, 0.08);
+  color: var(--primary-dark);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+/* ---- Banners ---- */
+.banner {
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 15px;
+}
+
+.banner--error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* ---- Results card ---- */
+.app__results {
+  margin-top: 24px;
+}
+
+.results-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.results-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.badge {
+  font-weight: 700;
+  font-size: 14px;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+.badge--matched {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.badge--not-matched {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.match-score {
+  margin-bottom: 24px;
+}
+
+.match-score__labels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.match-score__value {
+  font-size: 18px;
+}
+
+.progress {
+  background: var(--border);
+  border-radius: 999px;
+  height: 14px;
+  overflow: hidden;
+}
+
+.progress--thin {
+  height: 8px;
+}
+
+.progress__fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.progress__fill--matched {
+  background: var(--success);
+}
+
+.progress__fill--low {
+  background: var(--danger);
+}
+
+.progress__fill--skill {
+  background: var(--skill);
+}
+
+.skill-bars {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.skill-bar__labels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  font-size: 15px;
+}
+
+.results-summary {
+  color: var(--text-muted);
+  margin-top: 8px;
+}

@@ -1,0 +1,103 @@
+// =============================================================================
+// CvExtract — root deployment (subscription scope).
+// Creates the resource group, then deploys all resources into it.
+//
+// Deploy:
+//   az deployment sub create \
+//     --location eastus2 \
+//     --template-file infra/bicep/main.bicep \
+//     --parameters infra/bicep/main.parameters.json \
+//     --parameters sqlAdminPassword='<secret>'
+// =============================================================================
+
+targetScope = 'subscription'
+
+@description('Short base name used to compose resource names.')
+@minLength(3)
+@maxLength(12)
+param baseName string = 'cvextract'
+
+@description('Environment discriminator, e.g. dev / test / prod.')
+@minLength(2)
+@maxLength(6)
+param environmentName string = 'dev'
+
+@description('Azure region for all resources. Must support Azure OpenAI, Document Intelligence and Static Web Apps (e.g. eastus2).')
+param location string = 'eastus2'
+
+// ---- SQL ----
+@description('Azure SQL administrator login name.')
+param sqlAdminLogin string = 'cvadmin'
+
+@description('Azure SQL administrator password. Pass from a pipeline secret / Key Vault — never hardcode.')
+@secure()
+param sqlAdminPassword string
+
+// ---- Azure OpenAI ----
+@description('Azure OpenAI deployment (alias) name the app calls. Maps to AzureOpenAI:DeploymentName.')
+param openAiDeploymentName string = 'gpt-5.4-mini'
+
+@description('Azure OpenAI model name to deploy.')
+param openAiModelName string = 'gpt-5.4-mini'
+
+@description('Model version. Leave empty to use the region default for the model.')
+param openAiModelVersion string = ''
+
+@description('Deployment SKU: Standard or GlobalStandard (model/region dependent).')
+@allowed([ 'Standard', 'GlobalStandard', 'DataZoneStandard' ])
+param openAiSkuName string = 'GlobalStandard'
+
+@description('Deployment capacity in units of 1,000 tokens-per-minute.')
+@minValue(1)
+param openAiCapacity int = 10
+
+// ---- Hosting ----
+@description('Provision App Service (API) + Static Web App (frontend).')
+param deployHosting bool = true
+
+@description('Linux runtime stack for the API App Service.')
+param apiLinuxFxVersion string = 'DOTNETCORE|10.0'
+
+@description('Match threshold (0-100) written to the API app settings.')
+param matchThreshold int = 60
+
+var resourceGroupName = 'rg-${baseName}-${environmentName}'
+
+resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
+  name: resourceGroupName
+  location: location
+  tags: {
+    application: baseName
+    environment: environmentName
+    managedBy: 'bicep'
+  }
+}
+
+module resources 'resources.bicep' = {
+  scope: rg
+  name: 'cvextract-resources'
+  params: {
+    baseName: baseName
+    environmentName: environmentName
+    location: location
+    sqlAdminLogin: sqlAdminLogin
+    sqlAdminPassword: sqlAdminPassword
+    openAiDeploymentName: openAiDeploymentName
+    openAiModelName: openAiModelName
+    openAiModelVersion: openAiModelVersion
+    openAiSkuName: openAiSkuName
+    openAiCapacity: openAiCapacity
+    deployHosting: deployHosting
+    apiLinuxFxVersion: apiLinuxFxVersion
+    matchThreshold: matchThreshold
+  }
+}
+
+output resourceGroup string = rg.name
+output sqlServerFqdn string = resources.outputs.sqlServerFqdn
+output sqlDatabaseName string = resources.outputs.sqlDatabaseName
+output documentIntelligenceEndpoint string = resources.outputs.documentIntelligenceEndpoint
+output azureOpenAiEndpoint string = resources.outputs.azureOpenAiEndpoint
+output azureOpenAiDeploymentName string = resources.outputs.azureOpenAiDeploymentName
+output apiUrl string = resources.outputs.apiUrl
+output frontendUrl string = resources.outputs.frontendUrl

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "baseName": { "value": "cvextract" },
+    "environmentName": { "value": "dev" },
+    "location": { "value": "eastus2" },
+    "sqlAdminLogin": { "value": "cvadmin" },
+    "openAiDeploymentName": { "value": "gpt-5.4-mini" },
+    "openAiModelName": { "value": "gpt-5.4-mini" },
+    "openAiModelVersion": { "value": "" },
+    "openAiSkuName": { "value": "GlobalStandard" },
+    "openAiCapacity": { "value": 10 },
+    "deployHosting": { "value": true },
+    "apiLinuxFxVersion": { "value": "DOTNETCORE|10.0" },
+    "matchThreshold": { "value": 60 }
+  }
+}
