@@ -26,6 +26,7 @@ param openAiCapacity int
 
 param deployHosting bool
 param apiLinuxFxVersion string
+param appServicePlanSkuName string
 param matchThreshold int
 
 // Deterministic, globally-unique-ish suffix for names that must be unique.
@@ -157,14 +158,26 @@ resource openAiDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024
 // -----------------------------------------------------------------------------
 // Hosting: App Service Plan + API App Service + Static Web App (frontend)
 // -----------------------------------------------------------------------------
+var planSkuTier = {
+  F1: 'Free'
+  D1: 'Shared'
+  B1: 'Basic'
+  B2: 'Basic'
+  S1: 'Standard'
+  P1v3: 'PremiumV3'
+}[appServicePlanSkuName]
+
+// Free (F1) / Shared (D1) tiers run on shared infrastructure (no VM quota) and don't support Always On.
+var apiAlwaysOn = appServicePlanSkuName != 'F1' && appServicePlanSkuName != 'D1'
+
 resource plan 'Microsoft.Web/serverfarms@2023-12-01' = if (deployHosting) {
   name: planName
   location: location
   tags: commonTags
   kind: 'linux'
   sku: {
-    name: 'B1'
-    tier: 'Basic'
+    name: appServicePlanSkuName
+    tier: planSkuTier
   }
   properties: {
     reserved: true // required for Linux
@@ -201,7 +214,7 @@ resource apiApp 'Microsoft.Web/sites@2023-12-01' = if (deployHosting) {
     httpsOnly: true
     siteConfig: {
       linuxFxVersion: apiLinuxFxVersion
-      alwaysOn: true
+      alwaysOn: apiAlwaysOn
       ftpsState: 'Disabled'
       minTlsVersion: '1.2'
       http20Enabled: true

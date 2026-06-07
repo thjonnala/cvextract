@@ -58,6 +58,10 @@ param deployHosting bool = true
 @description('Linux runtime stack for the API App Service.')
 param apiLinuxFxVersion string = 'DOTNETCORE|10.0'
 
+@description('App Service plan SKU. Use F1 (Free) on subscriptions without dedicated VM quota.')
+@allowed([ 'F1', 'D1', 'B1', 'B2', 'S1', 'P1v3' ])
+param appServicePlanSku string = 'F1'
+
 @description('Match threshold (0-100) written to the API app settings.')
 param matchThreshold int = 60
 
@@ -89,6 +93,7 @@ module resources 'resources.bicep' = {
     openAiCapacity: openAiCapacity
     deployHosting: deployHosting
     apiLinuxFxVersion: apiLinuxFxVersion
+    appServicePlanSkuName: appServicePlanSku
     matchThreshold: matchThreshold
   }
 }

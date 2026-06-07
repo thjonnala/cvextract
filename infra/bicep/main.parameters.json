@@ -13,6 +13,7 @@
     "openAiCapacity": { "value": 10 },
     "deployHosting": { "value": true },
     "apiLinuxFxVersion": { "value": "DOTNETCORE|10.0" },
+    "appServicePlanSku": { "value": "F1" },
     "matchThreshold": { "value": 60 }
   }
 }
