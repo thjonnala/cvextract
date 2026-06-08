@@ -68,6 +68,9 @@ param hostingLocation string = 'westcentralus'
 @description('Region for the Static Web App. Must be a SWA-supported region (e.g. westus2, centralus, eastus2).')
 param staticWebAppLocation string = 'westus2'
 
+@description('Optional custom domain for the Static Web App (e.g. cvextract.thiruapps.com). Empty to skip. Requires a CNAME pointing to the SWA default hostname.')
+param staticWebAppCustomDomain string = ''
+
 @description('Match threshold (0-100) written to the API app settings.')
 param matchThreshold int = 60
 
@@ -102,6 +105,7 @@ module resources 'resources.bicep' = {
     appServicePlanSkuName: appServicePlanSku
     hostingLocation: hostingLocation
     staticWebAppLocation: staticWebAppLocation
+    staticWebAppCustomDomain: staticWebAppCustomDomain
     matchThreshold: matchThreshold
   }
 }

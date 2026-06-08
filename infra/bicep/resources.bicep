@@ -29,6 +29,7 @@ param apiLinuxFxVersion string
 param appServicePlanSkuName string
 param hostingLocation string
 param staticWebAppLocation string
+param staticWebAppCustomDomain string
 param matchThreshold int
 
 // Deterministic, globally-unique-ish suffix for names that must be unique.
@@ -203,7 +204,21 @@ resource staticWebApp 'Microsoft.Web/staticSites@2023-12-01' = if (deployHosting
   }
 }
 
+// Optional custom domain. Requires a CNAME (subdomain) pointing to the SWA default
+// hostname so Azure can validate ownership and issue a managed TLS certificate.
+resource staticWebAppDomain 'Microsoft.Web/staticSites/customDomains@2023-12-01' = if (deployHosting && !empty(staticWebAppCustomDomain)) {
+  name: '${swaName}/${staticWebAppCustomDomain}'
+  properties: {
+    validationMethod: 'cname-delegation'
+  }
+  dependsOn: [ staticWebApp ]
+}
+
 var frontendOrigin = deployHosting ? 'https://${staticWebApp!.properties.defaultHostname}' : ''
+var customDomainOrigin = (deployHosting && !empty(staticWebAppCustomDomain)) ? 'https://${staticWebAppCustomDomain}' : ''
+var extraCorsSettings = empty(customDomainOrigin) ? [] : [
+  { name: 'Cors__AllowedOrigins__1', value: customDomainOrigin }
+]
 
 resource apiApp 'Microsoft.Web/sites@2023-12-01' = if (deployHosting) {
   name: apiAppName
@@ -222,7 +237,7 @@ resource apiApp 'Microsoft.Web/sites@2023-12-01' = if (deployHosting) {
       ftpsState: 'Disabled'
       minTlsVersion: '1.2'
       http20Enabled: true
-      appSettings: [
+      appSettings: concat([
         { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
         { name: 'Database__Provider', value: 'SqlServer' }
         { name: 'AzureSql__ConnectionString', value: sqlConnectionString }
@@ -235,7 +250,7 @@ resource apiApp 'Microsoft.Web/sites@2023-12-01' = if (deployHosting) {
         { name: 'Scoring__MatchThreshold', value: string(matchThreshold) }
         { name: 'Features__UseMockServices', value: 'false' }
         { name: 'Cors__AllowedOrigins__0', value: frontendOrigin }
-      ]
+      ], extraCorsSettings)
     }
   }
 }

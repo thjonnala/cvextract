@@ -16,6 +16,7 @@
     "appServicePlanSku": { "value": "F1" },
     "hostingLocation": { "value": "westcentralus" },
     "staticWebAppLocation": { "value": "westus2" },
+    "staticWebAppCustomDomain": { "value": "cvextract.thiruapps.com" },
     "matchThreshold": { "value": 60 }
   }
 }
