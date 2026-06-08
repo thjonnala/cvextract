@@ -9,7 +9,7 @@
     "openAiDeploymentName": { "value": "gpt-4o-mini" },
     "openAiModelName": { "value": "gpt-4o-mini" },
     "openAiModelVersion": { "value": "" },
-    "openAiSkuName": { "value": "GlobalStandard" },
+    "openAiSkuName": { "value": "Standard" },
     "openAiCapacity": { "value": 10 },
     "deployHosting": { "value": true },
     "apiLinuxFxVersion": { "value": "DOTNETCORE|10.0" },

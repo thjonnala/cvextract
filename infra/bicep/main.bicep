@@ -45,7 +45,7 @@ param openAiModelVersion string = ''
 
 @description('Deployment SKU: Standard or GlobalStandard (model/region dependent).')
 @allowed([ 'Standard', 'GlobalStandard', 'DataZoneStandard' ])
-param openAiSkuName string = 'GlobalStandard'
+param openAiSkuName string = 'Standard'
 
 @description('Deployment capacity in units of 1,000 tokens-per-minute.')
 @minValue(1)
