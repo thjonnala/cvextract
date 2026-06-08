@@ -22,8 +22,8 @@ param baseName string = 'cvextract'
 @maxLength(6)
 param environmentName string = 'dev'
 
-@description('Azure region for all resources. Must support Azure OpenAI, Document Intelligence and Static Web Apps (e.g. eastus).')
-param location string = 'eastus'
+@description('Azure region for all resources. Must support Azure OpenAI, Document Intelligence and Static Web Apps (e.g. westus3).')
+param location string = 'westus3'
 
 // ---- SQL ----
 @description('Azure SQL administrator login name.')

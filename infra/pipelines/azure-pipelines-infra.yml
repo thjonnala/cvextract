@@ -31,7 +31,7 @@ parameters:
   - name: location
     displayName: Azure region
     type: string
-    default: eastus
+    default: westus3
   - name: runWhatIf
     displayName: Run what-if preview before deploying
     type: boolean
