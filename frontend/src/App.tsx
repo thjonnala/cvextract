@@ -100,7 +100,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="app__header">
-        <h1>Resume Matching &amp; Scoring</h1>
+        <h1>AI-powered resume matching for faster hiring.</h1>
         <p>Pick a role, upload a CV, and see how well it matches.</p>
       </header>
 
