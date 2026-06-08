@@ -30,7 +30,9 @@ param appServicePlanSkuName string
 param matchThreshold int
 
 // Deterministic, globally-unique-ish suffix for names that must be unique.
-var suffix = take(uniqueString(subscription().id, baseName, environmentName), 6)
+// Includes location so a region change yields fresh names (avoids collisions with
+// soft-deleted Cognitive Services accounts left by a prior failed deployment).
+var suffix = take(uniqueString(subscription().id, baseName, environmentName, location), 6)
 var prefix = '${baseName}-${environmentName}'
 
 var sqlServerName = toLower('sql-${prefix}-${suffix}')
