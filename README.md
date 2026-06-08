@@ -24,7 +24,7 @@ percentages plus a short rationale.
 ```
 cv-extract/
 ├── backend/
-│   ├── CvExtract.sln
+│   ├── CvExtract.slnx
 │   ├── CvExtract.Api.http                 # REST Client / API examples
 │   ├── db/seed.sql                        # Idempotent SQL seed (alternative to the migration seed)
 │   ├── src/CvExtract.Api/

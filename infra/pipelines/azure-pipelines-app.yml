@@ -82,7 +82,7 @@ stages:
             inputs:
               packageType: sdk
               version: 10.0.x
-          - script: dotnet test backend/CvExtract.sln -c $(buildConfiguration)
+          - script: dotnet test backend/CvExtract.slnx -c $(buildConfiguration)
             displayName: Test
           - script: >
               dotnet publish backend/src/CvExtract.Api/CvExtract.Api.csproj
