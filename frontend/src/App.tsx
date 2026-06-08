@@ -99,9 +99,12 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="app__header">
-        <h1>AI-powered resume matching for faster hiring.</h1>
-        <p>Pick a role, upload a CV, and see how well it matches.</p>
+      <header
+        className="app__header"
+        role="img"
+        aria-label="AI Resume Screening — optimizing your business recruitment strategy"
+      >
+        <h1 className="visually-hidden">AI-powered resume matching for faster hiring</h1>
       </header>
 
       {rolesError && <div className="banner banner--error">{rolesError}</div>}
