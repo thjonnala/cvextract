@@ -5,15 +5,16 @@
 }
 
 .app__header {
-  margin-bottom: 28px;
+  /* Centered hero card: full image visible (no crop), sized so it doesn't dominate. */
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto 28px;
+  aspect-ratio: 980 / 637;
   border-radius: 16px;
   overflow: hidden;
-  /* The provided hero image, scaled to the container width with the full image visible. */
-  aspect-ratio: 980 / 637;
-  background-image: url('/hero-bg.jpg'),
-    linear-gradient(135deg, #0b2f8f 0%, #1d4ed8 50%, #0ea5e9 100%);
-  background-size: cover, cover;
-  background-position: center, center;
+  background-image: url('/hero-bg.jpg');
+  background-size: cover;
+  background-position: center;
   background-repeat: no-repeat;
   box-shadow: 0 12px 30px rgba(15, 23, 42, 0.2);
 }
