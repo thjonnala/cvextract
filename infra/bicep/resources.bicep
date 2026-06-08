@@ -27,6 +27,8 @@ param openAiCapacity int
 param deployHosting bool
 param apiLinuxFxVersion string
 param appServicePlanSkuName string
+param hostingLocation string
+param staticWebAppLocation string
 param matchThreshold int
 
 // Deterministic, globally-unique-ish suffix for names that must be unique.
@@ -174,7 +176,7 @@ var apiAlwaysOn = appServicePlanSkuName != 'F1' && appServicePlanSkuName != 'D1'
 
 resource plan 'Microsoft.Web/serverfarms@2023-12-01' = if (deployHosting) {
   name: planName
-  location: location
+  location: hostingLocation
   tags: commonTags
   kind: 'linux'
   sku: {
@@ -189,7 +191,7 @@ resource plan 'Microsoft.Web/serverfarms@2023-12-01' = if (deployHosting) {
 // Provisioned first so the API can be configured with its public origin for CORS.
 resource staticWebApp 'Microsoft.Web/staticSites@2023-12-01' = if (deployHosting) {
   name: swaName
-  location: location
+  location: staticWebAppLocation
   tags: commonTags
   sku: {
     name: 'Free'
@@ -205,7 +207,7 @@ var frontendOrigin = deployHosting ? 'https://${staticWebApp!.properties.default
 
 resource apiApp 'Microsoft.Web/sites@2023-12-01' = if (deployHosting) {
   name: apiAppName
-  location: location
+  location: hostingLocation
   tags: commonTags
   kind: 'app,linux'
   identity: {

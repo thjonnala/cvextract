@@ -62,6 +62,12 @@ param apiLinuxFxVersion string = 'DOTNETCORE|10.0'
 @allowed([ 'F1', 'D1', 'B1', 'B2', 'S1', 'P1v3' ])
 param appServicePlanSku string = 'F1'
 
+@description('Region for the App Service plan + API (App Service quota is regional; e.g. westcentralus).')
+param hostingLocation string = 'westcentralus'
+
+@description('Region for the Static Web App. Must be a SWA-supported region (e.g. westus2, centralus, eastus2).')
+param staticWebAppLocation string = 'westus2'
+
 @description('Match threshold (0-100) written to the API app settings.')
 param matchThreshold int = 60
 
@@ -94,6 +100,8 @@ module resources 'resources.bicep' = {
     deployHosting: deployHosting
     apiLinuxFxVersion: apiLinuxFxVersion
     appServicePlanSkuName: appServicePlanSku
+    hostingLocation: hostingLocation
+    staticWebAppLocation: staticWebAppLocation
     matchThreshold: matchThreshold
   }
 }
