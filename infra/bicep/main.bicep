@@ -22,8 +22,8 @@ param baseName string = 'cvextract'
 @maxLength(6)
 param environmentName string = 'dev'
 
-@description('Azure region for all resources. Must support Azure OpenAI, Document Intelligence and Static Web Apps (e.g. eastus2).')
-param location string = 'eastus2'
+@description('Azure region for all resources. Must support Azure OpenAI, Document Intelligence and Static Web Apps (e.g. eastus).')
+param location string = 'eastus'
 
 // ---- SQL ----
 @description('Azure SQL administrator login name.')
@@ -35,10 +35,10 @@ param sqlAdminPassword string
 
 // ---- Azure OpenAI ----
 @description('Azure OpenAI deployment (alias) name the app calls. Maps to AzureOpenAI:DeploymentName.')
-param openAiDeploymentName string = 'gpt-5.4-mini'
+param openAiDeploymentName string = 'gpt-4o-mini'
 
 @description('Azure OpenAI model name to deploy.')
-param openAiModelName string = 'gpt-5.4-mini'
+param openAiModelName string = 'gpt-4o-mini'
 
 @description('Model version. Leave empty to use the region default for the model.')
 param openAiModelVersion string = ''

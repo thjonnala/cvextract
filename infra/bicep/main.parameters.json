@@ -4,10 +4,10 @@
   "parameters": {
     "baseName": { "value": "cvextract" },
     "environmentName": { "value": "dev" },
-    "location": { "value": "eastus2" },
+    "location": { "value": "eastus" },
     "sqlAdminLogin": { "value": "cvadmin" },
-    "openAiDeploymentName": { "value": "gpt-5.4-mini" },
-    "openAiModelName": { "value": "gpt-5.4-mini" },
+    "openAiDeploymentName": { "value": "gpt-4o-mini" },
+    "openAiModelName": { "value": "gpt-4o-mini" },
     "openAiModelVersion": { "value": "" },
     "openAiSkuName": { "value": "GlobalStandard" },
     "openAiCapacity": { "value": 10 },
