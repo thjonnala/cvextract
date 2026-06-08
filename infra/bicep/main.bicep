@@ -35,13 +35,13 @@ param sqlAdminPassword string
 
 // ---- Azure OpenAI ----
 @description('Azure OpenAI deployment (alias) name the app calls. Maps to AzureOpenAI:DeploymentName.')
-param openAiDeploymentName string = 'gpt-4o-mini'
+param openAiDeploymentName string = 'gpt-4o'
 
 @description('Azure OpenAI model name to deploy.')
-param openAiModelName string = 'gpt-4o-mini'
+param openAiModelName string = 'gpt-4o'
 
 @description('Model version. Leave empty to use the region default for the model.')
-param openAiModelVersion string = ''
+param openAiModelVersion string = '2024-11-20'
 
 @description('Deployment SKU: Standard or GlobalStandard (model/region dependent).')
 @allowed([ 'Standard', 'GlobalStandard', 'DataZoneStandard' ])
