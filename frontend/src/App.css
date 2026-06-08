@@ -5,18 +5,38 @@
 }
 
 .app__header {
+  position: relative;
   text-align: center;
   margin-bottom: 28px;
+  padding: 64px 24px;
+  border-radius: 16px;
+  overflow: hidden;
+  color: #fff;
+  /* Layered: dark overlay (text contrast) > your photo (/hero-bg.jpg) > glow > blue tech gradient */
+  background-image:
+    linear-gradient(rgba(7, 18, 38, 0.45), rgba(7, 18, 38, 0.66)),
+    url('/hero-bg.jpg'),
+    radial-gradient(circle at 72% 42%, rgba(125, 211, 252, 0.45), rgba(125, 211, 252, 0) 42%),
+    linear-gradient(135deg, #0b2f8f 0%, #1d4ed8 50%, #0ea5e9 100%);
+  background-size: cover, cover, cover, cover;
+  background-position: center, center, center, center;
+  background-repeat: no-repeat;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.2);
 }
 
 .app__header h1 {
-  font-size: 32px;
+  font-size: 36px;
   letter-spacing: -0.5px;
+  color: #fff;
+  max-width: 18ch;
+  margin: 0 auto;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
 }
 
 .app__header p {
-  color: var(--text-muted);
-  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.92);
+  margin-top: 12px;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
 }
 
 .app__grid {
