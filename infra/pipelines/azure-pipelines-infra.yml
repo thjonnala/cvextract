@@ -37,9 +37,9 @@ parameters:
     type: boolean
     default: true
   - name: deployHosting
-    displayName: Provision App Service + Static Web App (requires App Service quota)
+    displayName: Provision App Service + Static Web App (requires App Service quota; off by default)
     type: boolean
-    default: true
+    default: false
 
 variables:
   - group: cvextract-infra
