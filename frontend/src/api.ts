@@ -28,14 +28,50 @@ async function parseError(response: Response): Promise<never> {
   throw new ApiRequestError(message, response.status, detail);
 }
 
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * GET with retry/backoff. The API runs on a Free App Service plan (no Always On),
+ * so the first request after idle triggers a cold start that can briefly fail or
+ * 5xx. We retry transient failures so the UI loads without a manual refresh.
+ */
+async function getWithRetry(url: string, signal?: AbortSignal): Promise<Response> {
+  // ~2+3+5+8+12+15s of backoff covers a typical cold start.
+  const backoffs = [2000, 3000, 5000, 8000, 12000, 15000];
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= backoffs.length; attempt++) {
+    try {
+      const response = await fetch(url, { signal });
+      // 5xx during a cold start is retryable; 4xx is not.
+      if (response.status >= 500 && attempt < backoffs.length) {
+        await delay(backoffs[attempt]);
+        continue;
+      }
+      return response;
+    } catch (error) {
+      if (signal?.aborted) throw error; // intentional cancellation — don't retry
+      lastError = error;
+      if (attempt < backoffs.length) {
+        await delay(backoffs[attempt]);
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw lastError;
+}
+
 export async function getRoles(signal?: AbortSignal): Promise<RoleSummary[]> {
-  const response = await fetch(`${API_BASE_URL}/api/job-descriptions`, { signal });
+  const response = await getWithRetry(`${API_BASE_URL}/api/job-descriptions`, signal);
   if (!response.ok) await parseError(response);
   return response.json();
 }
 
 export async function getJobDescription(roleKey: string, signal?: AbortSignal): Promise<JobDescription> {
-  const response = await fetch(`${API_BASE_URL}/api/job-descriptions/${encodeURIComponent(roleKey)}`, { signal });
+  const response = await getWithRetry(
+    `${API_BASE_URL}/api/job-descriptions/${encodeURIComponent(roleKey)}`,
+    signal,
+  );
   if (!response.ok) await parseError(response);
   return response.json();
 }

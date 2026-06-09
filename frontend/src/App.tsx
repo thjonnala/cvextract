@@ -11,6 +11,8 @@ import type { AnalyzeResult, JobDescription, RoleSummary } from './types';
 export default function App() {
   const [roles, setRoles] = useState<RoleSummary[]>([]);
   const [rolesError, setRolesError] = useState<string | null>(null);
+  const [rolesLoading, setRolesLoading] = useState(true);
+  const [rolesReloadKey, setRolesReloadKey] = useState(0);
 
   const [selectedRoleKey, setSelectedRoleKey] = useState<string | null>(null);
   const [jobDescription, setJobDescription] = useState<JobDescription | null>(null);
@@ -23,18 +25,24 @@ export default function App() {
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalyzeResult | null>(null);
 
-  // Load the role list once on mount.
+  // Load the role list on mount (and on manual retry). getRoles retries/backs off
+  // internally to ride out the API's cold start.
   useEffect(() => {
     const controller = new AbortController();
+    setRolesLoading(true);
+    setRolesError(null);
     getRoles(controller.signal)
       .then(setRoles)
       .catch((err) => {
         if (err.name !== 'AbortError') {
-          setRolesError('Could not load roles. Is the API running?');
+          setRolesError('Could not load roles — the service may be waking up. Please retry.');
         }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setRolesLoading(false);
       });
     return () => controller.abort();
-  }, []);
+  }, [rolesReloadKey]);
 
   // Load the job description whenever the role changes.
   useEffect(() => {
@@ -107,16 +115,31 @@ export default function App() {
         <h1 className="visually-hidden">AI-powered resume matching for faster hiring</h1>
       </header>
 
-      {rolesError && <div className="banner banner--error">{rolesError}</div>}
+      {rolesError && (
+        <div className="banner banner--error" role="alert">
+          <span>{rolesError}</span>
+          <button
+            className="banner__retry"
+            onClick={() => setRolesReloadKey((k) => k + 1)}
+            disabled={rolesLoading}
+          >
+            {rolesLoading ? 'Retrying…' : 'Retry'}
+          </button>
+        </div>
+      )}
 
       <main className="app__grid">
         <section className="panel">
-          <RoleSelector
-            roles={roles}
-            selectedRoleKey={selectedRoleKey}
-            onSelect={handleSelectRole}
-            disabled={analyzing}
-          />
+          {rolesLoading && roles.length === 0 && !rolesError ? (
+            <p className="roles-loading">Loading roles… the service may be waking up.</p>
+          ) : (
+            <RoleSelector
+              roles={roles}
+              selectedRoleKey={selectedRoleKey}
+              onSelect={handleSelectRole}
+              disabled={analyzing}
+            />
+          )}
 
           <FileUpload
             selectedFile={file}
