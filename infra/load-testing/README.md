@@ -114,10 +114,10 @@ az role assignment create --assignee $(az ad signed-in-user show --query id -o t
   --scope $(az group show -n rg-cvextract-loadtest --query id -o tsv)
 
 # Create/update + run the test against the dev API
+# (testPlan is read from the config file and resolved relative to it)
 az load test create --load-test-resource lt-cvextract -g rg-cvextract-loadtest \
   --test-id cvextract-api-load \
   --load-test-config-file infra/load-testing/tests/loadtest-config.yaml \
-  --test-plan infra/load-testing/tests/cvextract-api.jmx \
   --env apiHost=<api-host>.azurewebsites.net protocol=https
 az load test-run create --load-test-resource lt-cvextract -g rg-cvextract-loadtest \
   --test-id cvextract-api-load --test-run-id run-local-$(date +%s)

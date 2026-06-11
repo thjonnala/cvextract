@@ -179,6 +179,7 @@ stages:
                     inlineScript: |
                       set -euo pipefail
                       az extension add --name load --only-show-errors
+                      mkdir -p "$(Build.ArtifactStagingDirectory)/loadtest-results"
 
                       COMMON="--load-test-resource $(loadTestResource) --resource-group $(loadTestResourceGroup)"
 
@@ -190,10 +191,11 @@ stages:
                         VERB=create
                       fi
                       echo "az load test $VERB ..."
+                      # NOTE: testPlan comes from the config file and is resolved relative to
+                      # it; passing --test-plan here would double the path prefix.
                       az load test $VERB $COMMON \
                         --test-id $(testId) \
                         --load-test-config-file $(testsDir)/loadtest-config.yaml \
-                        --test-plan $(testsDir)/cvextract-api.jmx \
                         --engine-instances ${{ parameters.engineInstances }} \
                         --env $ENV_VARS \
                         -o none
@@ -216,7 +218,6 @@ stages:
                       PORTAL=$(az load test-run show $COMMON --test-run-id "$RUN_ID" --query portalUrl -o tsv 2>/dev/null || true)
                       [ -n "$PORTAL" ] && echo "Portal: $PORTAL"
 
-                      mkdir -p "$(Build.ArtifactStagingDirectory)/loadtest-results"
                       az load test-run download-files $COMMON \
                         --test-run-id "$RUN_ID" \
                         --path "$(Build.ArtifactStagingDirectory)/loadtest-results" \
