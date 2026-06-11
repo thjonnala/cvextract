@@ -20,6 +20,7 @@ infra/
 ├── pipelines/
 │   ├── azure-pipelines-infra.yml   # provisioning (primary)
 │   └── azure-pipelines-app.yml     # build & deploy the app (optional)
+├── load-testing/                   # Azure App Testing (Load Testing) — see load-testing/README.md
 └── README.md
 ```
 

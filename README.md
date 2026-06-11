@@ -166,6 +166,9 @@ app settings to the provisioned resources automatically.
 
 - `infra/pipelines/azure-pipelines-infra.yml` — provisioning (what-if preview + `az deployment sub create`)
 - `infra/pipelines/azure-pipelines-app.yml` — optional build & deploy of the API + frontend
+- `infra/load-testing/pipelines/azure-pipelines-loadtest.yml` — Azure App Testing (Azure Load
+  Testing): provisions the load-testing resource and runs a JMeter load test against the deployed
+  API (see [`infra/load-testing/README.md`](infra/load-testing/README.md))
 
 See [`infra/README.md`](infra/README.md) for the one-time Azure DevOps setup (service connection,
 `cvextract-infra` variable group) and how to run it. You can also deploy the same Bicep locally with
