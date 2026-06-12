@@ -211,7 +211,14 @@ stages:
 
                       echo "##vso[task.setvariable variable=runId]$RUN_ID"
                       STATUS=$(az load test-run show $COMMON --test-run-id "$RUN_ID" --query status -o tsv)
-                      RESULT=$(az load test-run show $COMMON --test-run-id "$RUN_ID" --query testResult -o tsv)
+                      # Criteria evaluation lags run completion by a few seconds; poll until
+                      # the verdict lands instead of reading a premature NOT_APPLICABLE.
+                      RESULT=NOT_APPLICABLE
+                      for i in $(seq 1 12); do
+                        RESULT=$(az load test-run show $COMMON --test-run-id "$RUN_ID" --query testResult -o tsv)
+                        [ "$RESULT" != "NOT_APPLICABLE" ] && break
+                        sleep 10
+                      done
                       echo "Run status: $STATUS, result: $RESULT"
                       echo "--- Statistics ---"
                       az load test-run show $COMMON --test-run-id "$RUN_ID" --query testRunStatistics -o jsonc || true
