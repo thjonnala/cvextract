@@ -36,6 +36,8 @@ services:
         sync: false # set in the Render dashboard (your free Groq API key)
       - key: Scoring__MatchThreshold
         value: "60"
-      # GitHub Pages origin (scheme+host only; CORS matches origin, not path).
+      # Allowed frontend origins (scheme+host only; CORS matches origin, not path).
       - key: Cors__AllowedOrigins__0
+        value: https://cvextract.thiruapps.com
+      - key: Cors__AllowedOrigins__1
         value: https://thjonnala.github.io
