@@ -1,0 +1,45 @@
+flowchart TB
+    dev(["👤 User browser"])
+
+    subgraph azure["Azure Subscription — Resource Group"]
+        direction TB
+
+        subgraph hosting["Hosting (West Central US)"]
+            swa["Static Web App (Free)<br/>React SPA<br/>swa-cvextract-*"]
+            plan["App Service Plan (Linux)"]
+            app["App Service (app,linux)<br/>ASP.NET Core API<br/>app-cvextract-api-*<br/>HTTPS only · System-assigned MI"]
+        end
+
+        subgraph ai["AI services"]
+            di["Document Intelligence (S0)<br/>kind=FormRecognizer<br/>di-cvextract-*"]
+            oai["Azure OpenAI (S0)<br/>+ gpt deployment<br/>oai-cvextract-*"]
+        end
+
+        subgraph dbtier["Data"]
+            sqlsrv["Azure SQL Server 12.0<br/>TLS 1.2 · firewall: AllowAllAzureIps"]
+            sqldb[("Azure SQL DB (Basic, 2GB)<br/>JobDescriptions")]
+        end
+    end
+
+    subgraph devops["Azure DevOps"]
+        pinfra["azure-pipelines-infra.yml<br/>(what-if + deployment)"]
+        papp["azure-pipelines-app.yml<br/>(build + deploy)"]
+    end
+
+    dev -->|HTTPS| swa
+    dev -->|HTTPS / CORS| app
+    app -->|"appsetting: keys + endpoints"| di
+    app -->|"appsetting: keys + endpoints"| oai
+    app -->|"TDS 1433 (encrypted)"| sqlsrv
+    sqlsrv --- sqldb
+
+    pinfra -.provisions.-> azure
+    papp -.deploys API.-> app
+    papp -.deploys SPA.-> swa
+
+    classDef host fill:#fef7e0,stroke:#fbbc04,color:#000;
+    classDef aisvc fill:#e8f0fe,stroke:#4285f4,color:#000;
+    classDef data fill:#d6f5d6,stroke:#34a853,color:#000;
+    class swa,plan,app host;
+    class di,oai aisvc;
+    class sqlsrv,sqldb data;

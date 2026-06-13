@@ -1,0 +1,17 @@
+flowchart LR
+    cfg["Configuration<br/>(appsettings · env · user-secrets)"] --> dopt[DatabaseOptions]
+    cfg --> sqlopt[AzureSqlOptions]
+    cfg --> diopt[DocumentIntelligenceOptions]
+    cfg --> oaiopt[AzureOpenAIOptions]
+    cfg --> scopt[ScoringOptions]
+    cfg --> fopt[FeatureOptions]
+    cfg --> copt[CorsOptions]
+
+    dopt -->|InMemory vs SqlServer| dbsel{DB provider}
+    fopt -->|UseMockServices| svcsel{Service mode}
+
+    dbsel -- InMemory --> mem["EnsureCreated + seed"]
+    dbsel -- SqlServer --> mig["Migrate() on startup"]
+
+    svcsel -- true --> mocks["MockDocumentExtractionService<br/>MockChatCompletionGateway"]
+    svcsel -- false --> real["DocumentIntelligenceExtractionService<br/>AzureOpenAIChatGateway"]

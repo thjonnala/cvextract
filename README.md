@@ -5,17 +5,19 @@ and the system extracts the CV text, compares it against the role's job descript
 **match verdict**, a **match percentage**, and the candidate's **top 3 skills** with confidence
 percentages plus a short rationale.
 
+Fully **open-source stack**, deployable on free tiers (GitHub Pages + Render):
+
 | Layer | Technology |
 |-------|-----------|
-| Frontend | React + Vite + TypeScript |
-| Backend | ASP.NET Core Web API (.NET 10, C#) |
-| Database | Azure SQL Database via Entity Framework Core |
-| CV extraction | Azure AI Document Intelligence (prebuilt-read) |
-| Scoring & skills | Azure OpenAI (chat completions, JSON output) |
+| Frontend | React + Vite + TypeScript → **GitHub Pages** |
+| Backend | ASP.NET Core Web API (.NET 10, C#) → **Render** (Docker) |
+| Database | **PostgreSQL** via Entity Framework Core (Npgsql) |
+| CV extraction | **PdfPig** (PDF) + **OpenXML SDK** (DOCX) — in-process, no service |
+| Scoring & skills | **OpenAI-compatible LLM** — **Groq** (free, runs Llama); also works with Ollama/OpenRouter |
 
-> **Runs locally with zero Azure setup.** The backend ships with in-process **mock** implementations
-> of Document Intelligence and Azure OpenAI and an **in-memory** database, so you can run the whole
-> flow end to end before provisioning anything. Flip a few config values to use the real services.
+> **Runs locally with zero setup.** Defaults use an **in-memory** database and an in-process **mock**
+> scorer, so the whole flow works without any database, API key, or external service. CV text
+> extraction is always real (local libraries). Flip a few config values to use Postgres + a real LLM.
 
 ---
 
@@ -24,218 +26,114 @@ percentages plus a short rationale.
 ```
 cv-extract/
 ├── backend/
+│   ├── Dockerfile                          # builds the API for Render
 │   ├── CvExtract.slnx
-│   ├── CvExtract.Api.http                 # REST Client / API examples
-│   ├── db/seed.sql                        # Idempotent SQL seed (alternative to the migration seed)
+│   ├── CvExtract.Api.http                  # REST Client / API examples
 │   ├── src/CvExtract.Api/
-│   │   ├── Controllers/                   # JobDescriptions + Resume endpoints
-│   │   ├── Data/                          # DbContext, seed data, design-time factory
-│   │   ├── Entities/                      # JobDescription entity
-│   │   ├── Migrations/                    # EF Core migration (incl. seed)
-│   │   ├── Models/                        # API DTOs
-│   │   ├── Options/                       # Strongly-typed config
-│   │   ├── Repositories/                  # IJobDescriptionRepository
-│   │   ├── Services/                      # Extraction + scoring services (+ Mocks/)
-│   │   └── Validation/                    # ResumeFileValidator
-│   └── tests/CvExtract.Api.Tests/         # xUnit tests (scoring + file validation)
-└── frontend/                             # React + Vite + TypeScript SPA
+│   │   ├── Controllers/                    # JobDescriptions + Resume endpoints
+│   │   ├── Data/                           # DbContext, seed, Npgsql helpers, design-time factory
+│   │   ├── Migrations/                     # EF Core PostgreSQL migration (incl. seed)
+│   │   ├── Services/                       # LocalDocumentExtractionService, OpenAiCompatibleChatGateway, ScoringService
+│   │   └── ...
+│   └── tests/CvExtract.Api.Tests/          # xUnit tests
+├── frontend/                               # React + Vite + TypeScript SPA
+├── .github/workflows/                      # deploy-frontend (Pages) + backend-ci
+└── render.yaml                             # Render Blueprint (Postgres + API)
 ```
 
 ---
 
-## Prerequisites
+## Run locally
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Node.js 20+](https://nodejs.org/) and npm
-- (Optional, for real Azure) An Azure subscription
-- (Optional) `dotnet-ef` CLI for migrations: `dotnet tool install --global dotnet-ef`
-
----
-
-## Quick start (local, mock mode — no Azure needed)
-
-**1. Backend**
-
+**Backend** (in-memory DB + mock scorer — no setup):
 ```bash
 cd backend/src/CvExtract.Api
-dotnet run
+dotnet run        # http://localhost:5218
 ```
 
-The API starts on `http://localhost:5218`. On startup it creates the in-memory database and seeds
-the three roles. `Features:UseMockServices` is `true` by default, so uploads are scored by the
-in-process mock (which does a real keyword overlap so results vary with the CV).
-
-**2. Frontend**
-
+**Frontend:**
 ```bash
 cd frontend
 cp .env.example .env      # VITE_API_BASE_URL defaults to http://localhost:5218
 npm install
-npm run dev
+npm run dev               # http://localhost:5173
 ```
 
-Open the printed URL (default `http://localhost:5173`). Select a role, upload any `.pdf`/`.docx`,
-and click **Analyze**.
+Select a role, upload any `.pdf`/`.docx`, and Analyze. Text extraction is real; scoring is the mock
+(deterministic keyword overlap) unless you configure a real LLM below.
+
+### Use a real LLM + PostgreSQL locally
+Set these (via `appsettings.Development.json`, env vars, or user-secrets) and turn mocks off:
+```jsonc
+"Features": { "UseMockServices": false },
+"Database": { "Provider": "Postgres", "ConnectionString": "Host=localhost;Database=cvextract;Username=postgres;Password=postgres" },
+"Llm": { "Endpoint": "https://api.groq.com/openai/v1", "ApiKey": "<groq-key>", "Model": "llama-3.3-70b-versatile" }
+```
 
 ---
 
 ## Configuration
 
-All settings are read from configuration (`appsettings.json`, `appsettings.Development.json`,
-environment variables, or [user-secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets)).
-**No secrets are hardcoded, and none should be committed.**
-
 | Setting | Purpose | Default |
 |---------|---------|---------|
-| `Database:Provider` | `InMemory` or `SqlServer` | `InMemory` |
-| `AzureSql:ConnectionString` | Azure SQL connection string | _(empty)_ |
-| `DocumentIntelligence:Endpoint` | Document Intelligence endpoint | _(empty)_ |
-| `DocumentIntelligence:ApiKey` | Document Intelligence key | _(empty)_ |
-| `DocumentIntelligence:ModelId` | Prebuilt model id | `prebuilt-read` |
-| `AzureOpenAI:Endpoint` | Azure OpenAI endpoint | _(empty)_ |
-| `AzureOpenAI:ApiKey` | Azure OpenAI key | _(empty)_ |
-| `AzureOpenAI:DeploymentName` | Chat deployment name | _(empty)_ |
-| `Scoring:MatchThreshold` | Min % for `isMatched` to be true | `60` |
-| `Features:UseMockServices` | Use in-process mocks instead of Azure | `true` |
+| `Database:Provider` | `Postgres` or `InMemory` | `InMemory` |
+| `Database:ConnectionString` | Postgres conn string (Npgsql `key=value` **or** a `postgres://` URL) | _(empty)_ |
+| `Llm:Endpoint` | OpenAI-compatible base URL | `https://api.groq.com/openai/v1` |
+| `Llm:ApiKey` | LLM provider key (e.g. Groq) | _(empty)_ |
+| `Llm:Model` | Model id | `llama-3.3-70b-versatile` |
+| `Scoring:MatchThreshold` | Min % for `isMatched` | `60` |
+| `Features:UseMockServices` | Use the mock scorer instead of the LLM | `true` |
 | `Cors:AllowedOrigins` | Allowed frontend origins | `http://localhost:5173` |
 
-### Storing secrets locally (recommended)
-
-Use user-secrets instead of editing `appsettings.Development.json`:
-
-```bash
-cd backend/src/CvExtract.Api
-dotnet user-secrets init
-dotnet user-secrets set "AzureOpenAI:ApiKey" "<key>"
-dotnet user-secrets set "DocumentIntelligence:ApiKey" "<key>"
-dotnet user-secrets set "AzureSql:ConnectionString" "<connection-string>"
-```
-
-> **Production:** prefer **Managed Identity** + **Azure Key Vault** over keys. The client setup in
-> `Services/` is isolated so swapping `ApiKeyCredential` for `DefaultAzureCredential` is a small,
-> contained change.
+Config keys map to env vars with `__` (e.g. `Database__ConnectionString`, `Llm__ApiKey`).
 
 ---
 
-## Switching to real Azure resources
+## Deployment
 
-### 1. Provision
+### 1. Push to GitHub
+Create a GitHub repo and push this code to `main`.
 
-- **Azure SQL Database** — create a server + database; copy the ADO.NET connection string.
-- **Azure AI Document Intelligence** (a.k.a. Form Recognizer) — create the resource; copy the
-  endpoint and a key.
-- **Azure OpenAI** — create the resource, deploy a chat model (e.g. a GPT-5.4-mini deployment), and
-  copy the endpoint, a key, and the **deployment name**.
+### 2. Backend + database → Render
+1. Get a free **Groq API key** at <https://console.groq.com> (Keys).
+2. In Render: **New → Blueprint**, connect the repo. `render.yaml` creates a free **PostgreSQL** db
+   and the **Dockerized API** (connection string is wired automatically).
+3. Set the env vars Render prompts for / flagged `sync: false`:
+   - `Llm__ApiKey` = your Groq key
+   - `Cors__AllowedOrigins__0` = your GitHub Pages origin, e.g. `https://<username>.github.io`
+4. Deploy. EF Core migrations run on startup and seed the three roles. The API URL is
+   `https://cvextract-api.onrender.com` (or similar).
 
-### 2. Configure
+### 3. Frontend → GitHub Pages
+1. Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. Repo **Settings → Secrets and variables → Actions → Variables**: add
+   `VITE_API_BASE_URL` = your Render API URL.
+3. Push (or run the **Deploy frontend to GitHub Pages** workflow). It builds with the correct base
+   path (`/<repo>/`) and publishes to Pages.
 
-Set the values above (via user-secrets or environment variables) and turn off mocks:
-
-```jsonc
-// appsettings.Development.json (or user-secrets / env)
-"Database":  { "Provider": "SqlServer" },
-"Features":  { "UseMockServices": false }
-```
-
-### 3. Create the schema + seed (SQL Server)
-
-The app auto-applies migrations on startup when `Database:Provider = SqlServer`. To do it manually:
-
-```bash
-cd backend/src/CvExtract.Api
-# Point the tools at your DB (or rely on the migration auto-apply at startup):
-export AzureSql__ConnectionString="<your-connection-string>"
-dotnet ef database update
-```
-
-The migration creates the `JobDescriptions` table **and seeds the three roles**. A standalone,
-idempotent SQL seed is also provided at `backend/db/seed.sql` if you prefer to seed by hand:
-
-```bash
-sqlcmd -S <server>.database.windows.net -d <db> -U <user> -P <password> -i backend/db/seed.sql
-```
-
----
-
-## Provisioning Azure (IaC + Azure DevOps pipelines)
-
-Infrastructure-as-Code (Bicep) and Azure DevOps pipelines live in [`infra/`](infra/README.md). They
-provision the resource group, Azure SQL, Document Intelligence, Azure OpenAI (+ a `gpt-5.4-mini`
-deployment), an App Service for the API, and a Static Web App for the frontend — wiring the API's
-app settings to the provisioned resources automatically.
-
-- `infra/pipelines/azure-pipelines-infra.yml` — provisioning (what-if preview + `az deployment sub create`)
-- `infra/pipelines/azure-pipelines-app.yml` — optional build & deploy of the API + frontend
-- `infra/load-testing/pipelines/azure-pipelines-loadtest.yml` — Azure App Testing (Azure Load
-  Testing): provisions the load-testing resource and runs a JMeter load test against the deployed
-  API (see [`infra/load-testing/README.md`](infra/load-testing/README.md))
-
-See [`infra/README.md`](infra/README.md) for the one-time Azure DevOps setup (service connection,
-`cvextract-infra` variable group) and how to run it. You can also deploy the same Bicep locally with
-`az deployment sub create`.
+The two GitHub Actions workflows auto-run on push: `deploy-frontend.yml` (Pages) and
+`backend-ci.yml` (build + test). Render auto-deploys the backend on push when connected.
 
 ---
 
 ## API
 
-Base URL: `http://localhost:5218`
-
 | Method | Route | Description |
 |--------|-------|-------------|
-| `GET` | `/api/job-descriptions` | All roles (key + display name) for the radio buttons |
+| `GET` | `/api/job-descriptions` | All roles (key + display name) |
 | `GET` | `/api/job-descriptions/{roleKey}` | Full job description for one role |
-| `POST` | `/api/resume/analyze` | `multipart/form-data` with `roleKey` + `file`; returns the scored result |
+| `POST` | `/api/resume/analyze` | `multipart/form-data` (`roleKey` + `file`) → scored result |
 
-**`POST /api/resume/analyze` response:**
-
-```json
-{
-  "roleKey": "full_stack_developer",
-  "isMatched": true,
-  "matchPercentage": 78,
-  "topSkills": [
-    { "skill": "React", "percentage": 92 },
-    { "skill": "C#/.NET", "percentage": 85 },
-    { "skill": "Azure SQL", "percentage": 80 }
-  ],
-  "summary": "Strong full-stack alignment; gaps in container orchestration."
-}
-```
-
-**Status codes:** `400` bad role/file, `422` extraction failure, `502` upstream Azure failure.
-
-Try it with `backend/CvExtract.Api.http` (VS Code REST Client) — point the `analyze` request at a
-real `.pdf`/`.docx` on disk.
-
----
+**Status codes:** `400` bad role/file, `422` extraction failure, `502` LLM failure.
 
 ## Tests
-
 ```bash
-cd backend
-dotnet test
+cd backend && dotnet test
 ```
+Covers `ScoringService` (parsing, clamping, threshold, malformed/upstream handling — the LLM call is
+mocked via `IChatCompletionGateway`) and `ResumeFileValidator` (type/size validation).
 
-Covers:
-- **`ScoringService`** — JSON parsing, value clamping, exactly-3-skills guarantee, threshold logic,
-  prose/code-fence tolerance, and malformed/upstream-failure handling (the OpenAI call is mocked via
-  `IChatCompletionGateway`).
-- **`ResumeFileValidator`** — accepts `.pdf`/`.docx`, rejects other extensions, MIME mismatches,
-  empty files, and oversized files.
-
----
-
-## How it works
-
-1. The frontend loads roles (`GET /api/job-descriptions`) and renders a radio group.
-2. Selecting a role fetches and displays its job description.
-3. The file input accepts only `.pdf`/`.docx`; the file is validated **client-side** for type/size.
-4. **Analyze** posts the role + file. The backend:
-   - re-validates the file by extension, MIME, and size **before** any Azure call;
-   - extracts text via Document Intelligence (or the mock);
-   - loads the job description from the database;
-   - calls Azure OpenAI (or the mock) with a strict JSON-output prompt;
-   - parses defensively, clamps values, applies the match threshold, and returns the result.
-5. The frontend renders the verdict badge, a match-percentage bar, three skill bars, and the summary.
-
-CV contents and secrets are never logged, and uploaded files are not persisted beyond processing.
+## Notes
+- No secrets in source. Provide them via Render env vars / GitHub Actions variables / user-secrets.
+- Render's free tier sleeps when idle; the frontend retries on load to ride out the cold start.
+- Document extraction needs no key or network — it runs in-process.

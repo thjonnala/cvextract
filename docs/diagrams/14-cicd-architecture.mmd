@@ -1,0 +1,62 @@
+flowchart LR
+    dev["①&nbsp;Development machine<br/>VS Code / Visual Studio"]
+    repos["②&nbsp;Azure Repos (Git)<br/>main branch"]
+    proj["③&nbsp;Azure DevOps project<br/>cvextract"]
+
+    dev -->|git push| repos --> proj
+
+    subgraph triggers["④ CI triggers"]
+        direction TB
+        tApp["App pipeline<br/>trigger: main<br/>paths: backend/** · frontend/**"]
+        tInfra["Infra pipeline<br/>trigger: manual / on-demand"]
+    end
+    proj --> triggers
+
+    subgraph pipelines["⑤ Azure Pipelines (ubuntu-latest)"]
+        direction TB
+        infra["INFRA<br/>Validate (what-if) →<br/>Deploy: az deployment sub create<br/>(Bicep)"]
+        appci["APP<br/>Discover (by tag) →<br/>Test (dotnet test) →<br/>Build/Publish API + npm build SPA"]
+    end
+    tInfra --> infra
+    tApp --> appci
+
+    arts["⑥&nbsp;Artifacts<br/>API publish output<br/>frontend/dist"]
+    appci --> arts
+
+    gate{"⑦&nbsp;Environment<br/>approval gate<br/>(prod sign-off)"}
+    infra --> gate
+    arts --> gate
+
+    infra -->|provisions| staging
+    infra -->|provisions| prod
+    gate -->|deploy| staging
+    gate -->|deploy| prod
+
+    subgraph staging["⑧ STAGING (rg-cvextract-dev/test)"]
+        direction TB
+        sPlan["App Service plan (Linux)"]
+        sApi["App Service — API"]
+        sSwa["Static Web App — SPA"]
+        sSql[("Azure SQL")]
+        sAi["Doc Intelligence + OpenAI"]
+    end
+
+    subgraph prod["⑨ PRODUCTION (rg-cvextract-prod)"]
+        direction TB
+        pPlan["App Service plan (Linux)"]
+        pApi["App Service — API"]
+        pSwa["Static Web App — SPA"]
+        pSql[("Azure SQL")]
+        pAi["Doc Intelligence + OpenAI"]
+    end
+
+    users(["⑩ End users (HTTPS)"])
+    sSwa -.-> users
+    pSwa -.-> users
+
+    classDef src fill:#ede7f6,stroke:#673ab7,color:#000;
+    classDef pipe fill:#e3f2fd,stroke:#1565c0,color:#000;
+    classDef env fill:#e8f5e9,stroke:#2e7d32,color:#000;
+    class dev,repos,proj src;
+    class infra,appci,arts pipe;
+    class sPlan,sApi,sSwa,sSql,sAi,pPlan,pApi,pSwa,pSql,pAi env;

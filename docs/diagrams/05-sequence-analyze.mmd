@@ -1,0 +1,55 @@
+sequenceDiagram
+    autonumber
+    actor U as User (Browser)
+    participant FE as React SPA
+    participant RC as ResumeController
+    participant V as ResumeFileValidator
+    participant Repo as JobDescriptionRepository
+    participant DB as Azure SQL
+    participant EX as IDocumentExtractionService
+    participant DI as Document Intelligence
+    participant SS as ScoringService
+    participant GW as IChatCompletionGateway
+    participant AO as Azure OpenAI
+
+    U->>FE: Select role + choose file, click "Analyze"
+    FE->>FE: validateFile() (client-side ext/MIME/size)
+    FE->>RC: POST /api/resume/analyze (multipart: roleKey, file)
+
+    RC->>Repo: GetByRoleKeyAsync(roleKey)
+    Repo->>DB: SELECT * FROM JobDescriptions WHERE RoleKey=@k
+    DB-->>Repo: JobDescription | null
+    Repo-->>RC: role
+    alt role missing
+        RC-->>FE: 400 Bad Request (unknown role)
+    end
+
+    RC->>V: Validate(fileName, contentType, length)
+    alt invalid file
+        RC-->>FE: 400 Bad Request (file error)
+    end
+
+    RC->>EX: ExtractTextAsync(stream, fileName)
+    EX->>DI: AnalyzeDocument(prebuilt-read, bytes)
+    DI-->>EX: extracted text
+    alt extraction fails
+        EX-->>RC: DocumentExtractionException
+        RC-->>FE: 422 Unprocessable Entity
+    end
+    EX-->>RC: cvText
+
+    RC->>SS: ScoreAsync(cvText, description, requiredSkills)
+    SS->>SS: Build system + user prompt, truncate CV (24k chars)
+    SS->>GW: GetJsonCompletionAsync(systemPrompt, userPrompt)
+    GW->>AO: Chat completion (JSON output)
+    AO-->>GW: raw JSON text
+    GW-->>SS: raw
+    SS->>SS: Extract JSON, parse, clamp 0-100,<br/>guarantee 3 skills, apply threshold
+    alt scoring/parse fails
+        SS-->>RC: ScoringException
+        RC-->>FE: 502 Bad Gateway
+    end
+    SS-->>RC: ScoringResult
+
+    RC-->>FE: 200 OK (AnalyzeResponseDto)
+    FE->>U: Render verdict, match bar, 3 skill bars, summary

@@ -5,20 +5,20 @@ namespace CvExtract.Api.Data;
 
 /// <summary>
 /// Used only by the EF Core tools (<c>dotnet ef migrations add</c> / <c>database update</c>).
-/// Always targets SQL Server so the generated migration is an Azure SQL migration, regardless of
-/// the provider selected at runtime. No live database is required to scaffold a migration.
+/// Always targets PostgreSQL so generated migrations match the runtime provider. No live
+/// database is required to scaffold a migration.
 /// </summary>
 public sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
     public AppDbContext CreateDbContext(string[] args)
     {
-        // A real connection string is supplied at runtime via configuration; this placeholder is
-        // only needed so the SqlServer provider can build the model for migration scaffolding.
-        var connectionString = Environment.GetEnvironmentVariable("AzureSql__ConnectionString")
-            ?? "Server=(localdb)\\mssqllocaldb;Database=CvExtract;Trusted_Connection=True;";
+        // A real connection string is supplied at runtime; this placeholder only lets the
+        // Npgsql provider build the model for migration scaffolding.
+        var raw = Environment.GetEnvironmentVariable("Database__ConnectionString")
+            ?? "Host=localhost;Port=5432;Database=cvextract;Username=postgres;Password=postgres";
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlServer(connectionString)
+            .UseNpgsql(NpgsqlConnectionString.Normalize(raw))
             .Options;
 
         return new AppDbContext(options);

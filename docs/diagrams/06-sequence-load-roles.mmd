@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant FE as React SPA
+    participant JC as JobDescriptionsController
+    participant Repo as JobDescriptionRepository
+    participant DB as Azure SQL
+
+    U->>FE: Open app
+    FE->>JC: GET /api/job-descriptions
+    JC->>Repo: GetAllAsync()
+    Repo->>DB: SELECT RoleKey, RoleDisplayName ...
+    DB-->>Repo: roles[]
+    Repo-->>JC: roles[]
+    JC-->>FE: 200 [{roleKey, roleDisplayName}]
+    FE->>U: Render radio group
+
+    U->>FE: Select a role
+    FE->>JC: GET /api/job-descriptions/{roleKey}
+    JC->>Repo: GetByRoleKeyAsync(roleKey)
+    Repo->>DB: SELECT * WHERE RoleKey=@k
+    DB-->>Repo: role | null
+    alt found
+        Repo-->>JC: role
+        JC-->>FE: 200 {roleKey, name, description, requiredSkills[]}
+        FE->>U: Show job description panel
+    else not found
+        JC-->>FE: 404 Not Found
+    end

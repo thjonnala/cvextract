@@ -5,37 +5,34 @@ public sealed class DatabaseOptions
 {
     public const string SectionName = "Database";
 
-    /// <summary>"SqlServer" (Azure SQL) or "InMemory" (zero-setup local run).</summary>
+    /// <summary>"Postgres" (PostgreSQL) or "InMemory" (zero-setup local run).</summary>
     public string Provider { get; set; } = "InMemory";
-}
 
-public sealed class AzureSqlOptions
-{
-    public const string SectionName = "AzureSql";
-
+    /// <summary>
+    /// PostgreSQL connection string. Accepts either Npgsql key/value form
+    /// (Host=...;Username=...;Password=...;Database=...) or a postgres:// URL
+    /// (as provided by Render/Supabase/Neon) — the URL is converted at startup.
+    /// </summary>
     public string ConnectionString { get; set; } = string.Empty;
 }
 
-public sealed class DocumentIntelligenceOptions
+/// <summary>
+/// Settings for an OpenAI-compatible chat completions API used for scoring.
+/// Defaults target Groq (free, runs open models such as Llama). Also works with
+/// Ollama, OpenRouter, etc. by changing the endpoint.
+/// </summary>
+public sealed class LlmOptions
 {
-    public const string SectionName = "DocumentIntelligence";
+    public const string SectionName = "Llm";
 
-    public string Endpoint { get; set; } = string.Empty;
+    /// <summary>Base URL of the OpenAI-compatible API, e.g. https://api.groq.com/openai/v1</summary>
+    public string Endpoint { get; set; } = "https://api.groq.com/openai/v1";
+
+    /// <summary>API key/token for the provider.</summary>
     public string ApiKey { get; set; } = string.Empty;
 
-    /// <summary>Prebuilt model id used for text extraction.</summary>
-    public string ModelId { get; set; } = "prebuilt-read";
-}
-
-public sealed class AzureOpenAIOptions
-{
-    public const string SectionName = "AzureOpenAI";
-
-    public string Endpoint { get; set; } = string.Empty;
-    public string ApiKey { get; set; } = string.Empty;
-
-    /// <summary>The chat deployment name, e.g. a GPT-5.4-mini deployment.</summary>
-    public string DeploymentName { get; set; } = string.Empty;
+    /// <summary>Model id, e.g. "llama-3.3-70b-versatile".</summary>
+    public string Model { get; set; } = "llama-3.3-70b-versatile";
 }
 
 public sealed class ScoringOptions
@@ -51,8 +48,8 @@ public sealed class FeatureOptions
     public const string SectionName = "Features";
 
     /// <summary>
-    /// When true, the app uses in-process mocks for Document Intelligence and Azure OpenAI
-    /// so it runs end-to-end without live Azure credentials.
+    /// When true, the app uses an in-process mock for the LLM scoring call so it runs
+    /// end-to-end without any API key. Document extraction is always local (no service).
     /// </summary>
     public bool UseMockServices { get; set; } = true;
 }

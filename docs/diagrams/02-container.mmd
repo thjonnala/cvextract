@@ -1,0 +1,38 @@
+flowchart TB
+    user(["👤 User (browser)"])
+
+    subgraph spa["Frontend — React SPA (Static Web App)"]
+        ui["App.tsx + components<br/>RoleSelector · FileUpload ·<br/>JobDescriptionPanel · ResultsCard"]
+        apiclient["api.ts<br/>(fetch wrapper)"]
+        clientval["fileValidation.ts<br/>(client-side checks)"]
+    end
+
+    subgraph api["Backend — ASP.NET Core Web API (App Service)"]
+        ctrls["Controllers<br/>JobDescriptions · Resume"]
+        svc["Service layer<br/>Extraction · Scoring"]
+        repo["Repository<br/>JobDescriptionRepository"]
+        ef["EF Core (AppDbContext)"]
+    end
+
+    sql[("Azure SQL Database<br/>JobDescriptions")]
+    di["Azure AI Document Intelligence"]
+    oai["Azure OpenAI"]
+
+    user --> ui
+    ui --> clientval
+    ui --> apiclient
+    apiclient -->|"REST / JSON + multipart<br/>(HTTPS, CORS)"| ctrls
+
+    ctrls --> svc
+    ctrls --> repo
+    repo --> ef
+    ef -->|"TDS 1433"| sql
+    svc -->|"PDF/DOCX bytes"| di
+    svc -->|"prompts → JSON"| oai
+
+    classDef front fill:#fef7e0,stroke:#fbbc04,color:#000;
+    classDef back fill:#d6f5d6,stroke:#34a853,color:#000;
+    classDef data fill:#e8f0fe,stroke:#4285f4,color:#000;
+    class ui,apiclient,clientval front;
+    class ctrls,svc,repo,ef back;
+    class sql,di,oai data;

@@ -1,0 +1,99 @@
+classDiagram
+    direction LR
+
+    class JobDescription {
+        +int Id
+        +string RoleKey
+        +string RoleDisplayName
+        +string Description
+        +string RequiredSkills
+        +DateTime CreatedAt
+        +DateTime UpdatedAt
+    }
+
+    class IJobDescriptionRepository {
+        <<interface>>
+        +GetAllAsync(ct) IReadOnlyList~JobDescription~
+        +GetByRoleKeyAsync(roleKey, ct) JobDescription?
+    }
+    class JobDescriptionRepository
+    IJobDescriptionRepository <|.. JobDescriptionRepository
+    JobDescriptionRepository --> AppDbContext
+
+    class AppDbContext {
+        +DbSet~JobDescription~ JobDescriptions
+        +OnModelCreating(builder)
+    }
+    AppDbContext "1" o-- "many" JobDescription
+
+    class IDocumentExtractionService {
+        <<interface>>
+        +ExtractTextAsync(stream, fileName, ct) string
+    }
+    class DocumentIntelligenceExtractionService
+    class MockDocumentExtractionService
+    IDocumentExtractionService <|.. DocumentIntelligenceExtractionService
+    IDocumentExtractionService <|.. MockDocumentExtractionService
+
+    class IScoringService {
+        <<interface>>
+        +ScoreAsync(cvText, jd, requiredSkills, ct) ScoringResult
+    }
+    class ScoringService
+    IScoringService <|.. ScoringService
+
+    class IChatCompletionGateway {
+        <<interface>>
+        +GetJsonCompletionAsync(systemPrompt, userPrompt, ct) string
+    }
+    class AzureOpenAIChatGateway
+    class MockChatCompletionGateway
+    IChatCompletionGateway <|.. AzureOpenAIChatGateway
+    IChatCompletionGateway <|.. MockChatCompletionGateway
+    ScoringService --> IChatCompletionGateway
+
+    class ScoringResult {
+        +int MatchPercentage
+        +bool IsMatched
+        +IReadOnlyList~SkillScore~ TopSkills
+        +string Summary
+    }
+    class SkillScore {
+        +string Skill
+        +int Percentage
+    }
+    ScoringResult "1" o-- "3" SkillScore
+    ScoringService ..> ScoringResult : returns
+
+    class ResumeController {
+        +Analyze(roleKey, file, ct) ActionResult
+    }
+    class JobDescriptionsController {
+        +GetAll(ct)
+        +GetByRoleKey(roleKey, ct)
+    }
+    ResumeController --> IJobDescriptionRepository
+    ResumeController --> IDocumentExtractionService
+    ResumeController --> IScoringService
+    ResumeController ..> ResumeFileValidator
+    JobDescriptionsController --> IJobDescriptionRepository
+
+    class ResumeFileValidator {
+        <<static>>
+        +DefaultMaxBytes long
+        +Validate(fileName, contentType, size) FileValidationResult
+    }
+
+    class AnalyzeResponseDto {
+        +string RoleKey
+        +bool IsMatched
+        +int MatchPercentage
+        +IReadOnlyList~SkillScoreDto~ TopSkills
+        +string Summary
+    }
+    class SkillScoreDto {
+        +string Skill
+        +int Percentage
+    }
+    AnalyzeResponseDto "1" o-- "3" SkillScoreDto
+    ResumeController ..> AnalyzeResponseDto : produces

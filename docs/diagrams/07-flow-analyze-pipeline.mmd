@@ -1,0 +1,27 @@
+flowchart TD
+    start([POST /api/resume/analyze]) --> roleEmpty{roleKey present?}
+    roleEmpty -- no --> e400a[400: roleKey required]
+    roleEmpty -- yes --> loadRole[Load role from DB]
+    loadRole --> roleFound{role exists?}
+    roleFound -- no --> e400b[400: unknown role]
+    roleFound -- yes --> fileNull{file present?}
+    fileNull -- no --> e400c[400: file required]
+    fileNull -- yes --> validate[Validate ext + MIME + size]
+    validate --> valid{valid?}
+    valid -- no --> e400d[400: file error]
+    valid -- yes --> extract[Extract text via Document Intelligence]
+    extract --> exOk{extraction ok?}
+    exOk -- no --> e422[422: extraction failed]
+    exOk -- yes --> score[ScoringService.ScoreAsync]
+    score --> prompt[Build prompts + truncate CV to 24k]
+    prompt --> callgw[Call OpenAI gateway]
+    callgw --> parse[Extract + parse JSON]
+    parse --> parseOk{valid JSON?}
+    parseOk -- no --> e502a[502: malformed/invalid]
+    parseOk -- yes --> normalize[Clamp 0-100, force 3 skills,<br/>apply match threshold]
+    normalize --> ok200[200: AnalyzeResponseDto]
+
+    classDef err fill:#fdecea,stroke:#d93025,color:#000;
+    classDef good fill:#e6f4ea,stroke:#188038,color:#000;
+    class e400a,e400b,e400c,e400d,e422,e502a err;
+    class ok200 good;

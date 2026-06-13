@@ -1,0 +1,59 @@
+flowchart TB
+    subgraph web["Web layer"]
+        rc["ResumeController<br/>POST /api/resume/analyze"]
+        jc["JobDescriptionsController<br/>GET /api/job-descriptions[/{key}]"]
+        cors["CORS policy 'frontend'"]
+        form["FormOptions<br/>(multipart size limit)"]
+    end
+
+    subgraph val["Validation"]
+        rfv["ResumeFileValidator<br/>(ext + MIME + size)"]
+    end
+
+    subgraph services["Service layer"]
+        ides["IDocumentExtractionService"]
+        diev["DocumentIntelligenceExtractionService"]
+        mdes["MockDocumentExtractionService"]
+        iss["IScoringService"]
+        ss["ScoringService<br/>(prompt · parse · clamp · threshold)"]
+        icg["IChatCompletionGateway"]
+        aoai["AzureOpenAIChatGateway"]
+        mcg["MockChatCompletionGateway"]
+    end
+
+    subgraph data["Data layer"]
+        ijr["IJobDescriptionRepository"]
+        jr["JobDescriptionRepository"]
+        ctx["AppDbContext (EF Core)"]
+        seed["SeedData (3 roles)"]
+    end
+
+    subgraph opts["Options (bound config)"]
+        o["DatabaseOptions · AzureSqlOptions<br/>DocumentIntelligenceOptions · AzureOpenAIOptions<br/>ScoringOptions · FeatureOptions · CorsOptions"]
+    end
+
+    rc --> rfv
+    rc --> ides
+    rc --> iss
+    rc --> ijr
+    jc --> ijr
+
+    ides -. "mock mode" .-> mdes
+    ides -. "azure mode" .-> diev
+    iss --> ss
+    ss --> icg
+    icg -. "mock mode" .-> mcg
+    icg -. "azure mode" .-> aoai
+
+    ijr --> jr --> ctx
+    ctx --> seed
+
+    diev --> EXTDI["Azure Document Intelligence"]:::ext
+    aoai --> EXTOAI["Azure OpenAI"]:::ext
+    ctx --> EXTSQL[("Azure SQL / InMemory")]:::ext
+
+    o -.binds.-> services
+    o -.binds.-> data
+    o -.binds.-> web
+
+    classDef ext fill:#e8f0fe,stroke:#4285f4,color:#000;

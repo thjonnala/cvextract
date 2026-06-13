@@ -13,9 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Configuration (bound from appsettings / environment / user-secrets).
 // ---------------------------------------------------------------------------
 builder.Services.Configure<DatabaseOptions>(builder.Configuration.GetSection(DatabaseOptions.SectionName));
-builder.Services.Configure<AzureSqlOptions>(builder.Configuration.GetSection(AzureSqlOptions.SectionName));
-builder.Services.Configure<DocumentIntelligenceOptions>(builder.Configuration.GetSection(DocumentIntelligenceOptions.SectionName));
-builder.Services.Configure<AzureOpenAIOptions>(builder.Configuration.GetSection(AzureOpenAIOptions.SectionName));
+builder.Services.Configure<LlmOptions>(builder.Configuration.GetSection(LlmOptions.SectionName));
 builder.Services.Configure<ScoringOptions>(builder.Configuration.GetSection(ScoringOptions.SectionName));
 builder.Services.Configure<FeatureOptions>(builder.Configuration.GetSection(FeatureOptions.SectionName));
 builder.Services.Configure<CorsOptions>(builder.Configuration.GetSection(CorsOptions.SectionName));
@@ -24,21 +22,23 @@ var databaseOptions = builder.Configuration.GetSection(DatabaseOptions.SectionNa
 var featureOptions = builder.Configuration.GetSection(FeatureOptions.SectionName).Get<FeatureOptions>() ?? new();
 var corsOptions = builder.Configuration.GetSection(CorsOptions.SectionName).Get<CorsOptions>() ?? new();
 
+var usePostgres = string.Equals(databaseOptions.Provider, "Postgres", StringComparison.OrdinalIgnoreCase);
+
 // ---------------------------------------------------------------------------
-// Database: Azure SQL (migrations) or InMemory (zero-setup local run).
+// Database: PostgreSQL (migrations) or InMemory (zero-setup local run).
 // ---------------------------------------------------------------------------
 builder.Services.AddDbContext<AppDbContext>(opts =>
 {
-    if (string.Equals(databaseOptions.Provider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+    if (usePostgres)
     {
-        var connectionString = builder.Configuration["AzureSql:ConnectionString"];
-        if (string.IsNullOrWhiteSpace(connectionString))
+        var raw = databaseOptions.ConnectionString;
+        if (string.IsNullOrWhiteSpace(raw))
         {
             throw new InvalidOperationException(
-                "Database:Provider is 'SqlServer' but AzureSql:ConnectionString is not configured.");
+                "Database:Provider is 'Postgres' but Database:ConnectionString is not configured.");
         }
 
-        opts.UseSqlServer(connectionString);
+        opts.UseNpgsql(NpgsqlConnectionString.Normalize(raw));
     }
     else
     {
@@ -49,19 +49,22 @@ builder.Services.AddDbContext<AppDbContext>(opts =>
 builder.Services.AddScoped<IJobDescriptionRepository, JobDescriptionRepository>();
 
 // ---------------------------------------------------------------------------
-// Service layer: real Azure clients, or in-process mocks for local runs.
+// Service layer. Document extraction is always local (open-source libs, no key).
+// Scoring uses an OpenAI-compatible LLM (Groq) or an in-process mock.
 // ---------------------------------------------------------------------------
+builder.Services.AddScoped<IDocumentExtractionService, LocalDocumentExtractionService>();
 builder.Services.AddScoped<IScoringService, ScoringService>();
 
 if (featureOptions.UseMockServices)
 {
-    builder.Services.AddScoped<IDocumentExtractionService, MockDocumentExtractionService>();
     builder.Services.AddScoped<IChatCompletionGateway, MockChatCompletionGateway>();
 }
 else
 {
-    builder.Services.AddScoped<IDocumentExtractionService, DocumentIntelligenceExtractionService>();
-    builder.Services.AddScoped<IChatCompletionGateway, AzureOpenAIChatGateway>();
+    builder.Services.AddHttpClient<IChatCompletionGateway, OpenAiCompatibleChatGateway>(client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(100);
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -95,15 +98,13 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    if (string.Equals(databaseOptions.Provider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+    if (usePostgres)
     {
-        // Apply migrations (which include the seed via HasData).
-        db.Database.Migrate();
+        db.Database.Migrate(); // applies migrations incl. the seed (HasData)
     }
     else
     {
-        // InMemory: EnsureCreated applies the HasData seed.
-        db.Database.EnsureCreated();
+        db.Database.EnsureCreated(); // InMemory: applies the HasData seed
     }
 }
 

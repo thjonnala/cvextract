@@ -1,0 +1,10 @@
+erDiagram
+    JOB_DESCRIPTIONS {
+        int Id PK "identity"
+        nvarchar(50) RoleKey UK "unique, required"
+        nvarchar(100) RoleDisplayName "required"
+        nvarchar_max Description "required"
+        nvarchar_max RequiredSkills "comma/JSON list, required"
+        datetime2 CreatedAt
+        datetime2 UpdatedAt
+    }

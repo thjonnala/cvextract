@@ -1,0 +1,20 @@
+flowchart TB
+    user(["👤 Candidate / Recruiter"])
+
+    subgraph system["CV Extract System"]
+        app["Resume Matching &amp; Scoring<br/>(SPA + Web API)"]
+    end
+
+    di["Azure AI<br/>Document Intelligence<br/>(prebuilt-read)"]
+    oai["Azure OpenAI<br/>(chat completions)"]
+    sql["Azure SQL Database"]
+
+    user -->|"Picks role, uploads CV,<br/>views result (HTTPS)"| app
+    app -->|"Extract text from PDF/DOCX"| di
+    app -->|"Score CV vs JD<br/>(JSON output)"| oai
+    app -->|"Read job descriptions (TDS/1433)"| sql
+
+    classDef ext fill:#e8f0fe,stroke:#4285f4,color:#000;
+    classDef sys fill:#d6f5d6,stroke:#34a853,color:#000;
+    class di,oai,sql ext;
+    class app sys;

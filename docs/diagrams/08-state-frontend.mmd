@@ -1,0 +1,19 @@
+stateDiagram-v2
+    [*] --> LoadingRoles
+    LoadingRoles --> RolesError: fetch fails
+    LoadingRoles --> Idle: roles loaded
+    RolesError --> LoadingRoles: retry
+
+    Idle --> RoleSelected: pick role
+    RoleSelected --> RoleSelected: job description loaded
+    RoleSelected --> FileChosen: valid file selected
+    RoleSelected --> FileInvalid: invalid file
+    FileInvalid --> FileChosen: valid file selected
+
+    FileChosen --> Analyzing: click Analyze (role+file ready)
+    Analyzing --> ResultShown: 200 OK
+    Analyzing --> AnalyzeError: 4xx / 5xx / network
+
+    ResultShown --> RoleSelected: change role
+    ResultShown --> FileChosen: change file
+    AnalyzeError --> FileChosen: retry / change file

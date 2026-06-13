@@ -1,0 +1,23 @@
+flowchart LR
+    user(["User"])
+
+    subgraph processes
+        p1["P1<br/>Validate file<br/>(client + server)"]
+        p2["P2<br/>Extract CV text"]
+        p3["P3<br/>Load job description"]
+        p4["P4<br/>Score & normalize"]
+    end
+
+    ds1[("D1: JobDescriptions<br/>(Azure SQL)")]
+    di["Document Intelligence"]
+    oai["Azure OpenAI"]
+
+    user -->|"roleKey + CV file"| p1
+    p1 -->|"validated file stream"| p2
+    p2 <-->|"bytes / extracted text"| di
+    user -->|"roleKey"| p3
+    p3 -->|"read role"| ds1
+    ds1 -->|"description + required skills"| p4
+    p2 -->|"cvText"| p4
+    p4 <-->|"prompts / JSON result"| oai
+    p4 -->|"AnalyzeResponseDto<br/>(verdict, %, top 3 skills, summary)"| user

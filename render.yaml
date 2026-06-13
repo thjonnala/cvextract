@@ -1,0 +1,41 @@
+# Render Blueprint — provisions a free PostgreSQL DB and the Dockerized .NET API.
+# In Render: New → Blueprint → connect this repo. Then set the secret env vars
+# marked `sync: false` (Llm__ApiKey) and update Cors__AllowedOrigins__0 to your
+# GitHub Pages origin.
+databases:
+  - name: cvextract-db
+    plan: free
+    databaseName: cvextract
+    user: cvextract
+
+services:
+  - type: web
+    name: cvextract-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/job-descriptions
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__Provider
+        value: Postgres
+      - key: Database__ConnectionString
+        fromDatabase:
+          name: cvextract-db
+          property: connectionString
+      - key: Features__UseMockServices
+        value: "false"
+      - key: Llm__Endpoint
+        value: https://api.groq.com/openai/v1
+      - key: Llm__Model
+        value: llama-3.3-70b-versatile
+      - key: Llm__ApiKey
+        sync: false # set in the Render dashboard (your free Groq API key)
+      - key: Scoring__MatchThreshold
+        value: "60"
+      # Your GitHub Pages origin (no path), e.g. https://thiru.github.io — update after you know it.
+      - key: Cors__AllowedOrigins__0
+        value: https://CHANGE-ME.github.io
