@@ -32,8 +32,8 @@ jobs:
       - run: npm run build
         working-directory: frontend
         env:
-          # Repo variable: set to your Render API URL, e.g. https://cvextract-api.onrender.com
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          # API base URL now comes from frontend/.env.production (consolidated
+          # thiru-apps-api on Azure), so it is no longer injected here.
           # Custom domain (cvextract.thiruapps.com) serves at the root, so base = "/".
           # (For a project site without a custom domain, use /${{ github.event.repository.name }}/.)
           VITE_BASE_PATH: /

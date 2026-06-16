@@ -1,6 +1,8 @@
 import type { AnalyzeResult, JobDescription, RoleSummary } from './types';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5218').replace(/\/$/, '');
+// Base includes the app prefix on the consolidated API (e.g. .../api/cv). Locally,
+// point at the consolidated thiru-apps-api (default :5080) under the same prefix.
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5080/api/cv').replace(/\/$/, '');
 
 /** Error carrying the server-provided message so the UI can show something useful. */
 export class ApiRequestError extends Error {
@@ -62,14 +64,14 @@ async function getWithRetry(url: string, signal?: AbortSignal): Promise<Response
 }
 
 export async function getRoles(signal?: AbortSignal): Promise<RoleSummary[]> {
-  const response = await getWithRetry(`${API_BASE_URL}/api/job-descriptions`, signal);
+  const response = await getWithRetry(`${API_BASE_URL}/job-descriptions`, signal);
   if (!response.ok) await parseError(response);
   return response.json();
 }
 
 export async function getJobDescription(roleKey: string, signal?: AbortSignal): Promise<JobDescription> {
   const response = await getWithRetry(
-    `${API_BASE_URL}/api/job-descriptions/${encodeURIComponent(roleKey)}`,
+    `${API_BASE_URL}/job-descriptions/${encodeURIComponent(roleKey)}`,
     signal,
   );
   if (!response.ok) await parseError(response);
@@ -85,7 +87,7 @@ export async function analyzeResume(
   form.append('roleKey', roleKey);
   form.append('file', file);
 
-  const response = await fetch(`${API_BASE_URL}/api/resume/analyze`, {
+  const response = await fetch(`${API_BASE_URL}/resume/analyze`, {
     method: 'POST',
     body: form,
     signal,

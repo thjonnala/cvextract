@@ -5,13 +5,13 @@ and the system extracts the CV text, compares it against the role's job descript
 **match verdict**, a **match percentage**, and the candidate's **top 3 skills** with confidence
 percentages plus a short rationale.
 
-Fully **open-source stack**, deployable on free tiers (GitHub Pages + Render):
+A static **GitHub Pages** frontend calling the consolidated **thiru-apps-api** (Azure):
 
 | Layer | Technology |
 |-------|-----------|
 | Frontend | React + Vite + TypeScript → **GitHub Pages** |
-| Backend | ASP.NET Core Web API (.NET 10, C#) → **Render** (Docker) |
-| Database | **PostgreSQL** via Entity Framework Core (Npgsql) |
+| Backend | ASP.NET Core Web API (.NET 10, C#) → **thiru-apps-api** (Azure App Service), under `/api/cv` |
+| Database | **PostgreSQL** (local) / **Azure SQL** — shared `thiru-apps-db` (cloud) via Entity Framework Core |
 | CV extraction | **PdfPig** (PDF) + **OpenXML SDK** (DOCX) — in-process, no service |
 | Scoring & skills | **OpenAI-compatible LLM** — **Groq** (free, runs Llama); also works with Ollama/OpenRouter |
 
@@ -26,7 +26,7 @@ Fully **open-source stack**, deployable on free tiers (GitHub Pages + Render):
 ```
 cv-extract/
 ├── backend/
-│   ├── Dockerfile                          # builds the API for Render
+│   ├── Dockerfile                          # builds the API container
 │   ├── CvExtract.slnx
 │   ├── CvExtract.Api.http                  # REST Client / API examples
 │   ├── src/CvExtract.Api/
@@ -37,8 +37,7 @@ cv-extract/
 │   │   └── ...
 │   └── tests/CvExtract.Api.Tests/          # xUnit tests
 ├── frontend/                               # React + Vite + TypeScript SPA
-├── .github/workflows/                      # deploy-frontend (Pages) + backend-ci
-└── render.yaml                             # Render Blueprint (Postgres + API)
+└── .github/workflows/                      # deploy-frontend (Pages) + backend-ci
 ```
 
 ---
@@ -94,25 +93,25 @@ Config keys map to env vars with `__` (e.g. `Database__ConnectionString`, `Llm__
 ### 1. Push to GitHub
 Create a GitHub repo and push this code to `main`.
 
-### 2. Backend + database → Render
-1. Get a free **Groq API key** at <https://console.groq.com> (Keys).
-2. In Render: **New → Blueprint**, connect the repo. `render.yaml` creates a free **PostgreSQL** db
-   and the **Dockerized API** (connection string is wired automatically).
-3. Set the env vars Render prompts for / flagged `sync: false`:
-   - `Llm__ApiKey` = your Groq key
-   - `Cors__AllowedOrigins__0` = your GitHub Pages origin, e.g. `https://<username>.github.io`
-4. Deploy. EF Core migrations run on startup and seed the three roles. The API URL is
-   `https://cvextract-api.onrender.com` (or similar).
+### 2. Backend + database → thiru-apps-api (Azure)
+The backend is **consolidated into the shared `thiru-apps-api` Azure App Service**, served under
+**`/api/cv`**, with its data in the **`cv_`**-prefixed tables of the shared **Azure SQL** database
+(`thiru-apps-db`). **Render is no longer used** (the old `render.yaml` has been removed).
+
+- **Infrastructure** (App Service + Azure SQL + Key Vault) — the
+  [`thiru-apps-infra`](https://dev.azure.com/thjonnala/thiru-apps-infra) repo (Bicep + pipelines).
+- **Schema + seed** — owned by the `thiru-apps-db` database project (deployed as a DACPAC); the
+  API does not migrate in production.
+- The Groq LLM key (`Llm__ApiKey`) and allowed CORS origins are configured on the consolidated API.
 
 ### 3. Frontend → GitHub Pages
 1. Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. Repo **Settings → Secrets and variables → Actions → Variables**: add
-   `VITE_API_BASE_URL` = your Render API URL.
-3. Push (or run the **Deploy frontend to GitHub Pages** workflow). It builds with the correct base
-   path (`/<repo>/`) and publishes to Pages.
+2. The API base URL is set in [`frontend/.env.production`](frontend/.env.production)
+   (`https://thiru-apps-api.azurewebsites.net/api/cv`) — no Actions variable needed.
+3. Push (or run the **Deploy frontend to GitHub Pages** workflow); it publishes `frontend/dist` to Pages.
 
-The two GitHub Actions workflows auto-run on push: `deploy-frontend.yml` (Pages) and
-`backend-ci.yml` (build + test). Render auto-deploys the backend on push when connected.
+The GitHub Actions workflows auto-run on push: `deploy-frontend.yml` (Pages) and
+`backend-ci.yml` (build + test).
 
 ---
 
@@ -120,9 +119,9 @@ The two GitHub Actions workflows auto-run on push: `deploy-frontend.yml` (Pages)
 
 | Method | Route | Description |
 |--------|-------|-------------|
-| `GET` | `/api/job-descriptions` | All roles (key + display name) |
-| `GET` | `/api/job-descriptions/{roleKey}` | Full job description for one role |
-| `POST` | `/api/resume/analyze` | `multipart/form-data` (`roleKey` + `file`) → scored result |
+| `GET` | `/api/cv/job-descriptions` | All roles (key + display name) |
+| `GET` | `/api/cv/job-descriptions/{roleKey}` | Full job description for one role |
+| `POST` | `/api/cv/resume/analyze` | `multipart/form-data` (`roleKey` + `file`) → scored result |
 
 **Status codes:** `400` bad role/file, `422` extraction failure, `502` LLM failure.
 
@@ -134,6 +133,6 @@ Covers `ScoringService` (parsing, clamping, threshold, malformed/upstream handli
 mocked via `IChatCompletionGateway`) and `ResumeFileValidator` (type/size validation).
 
 ## Notes
-- No secrets in source. Provide them via Render env vars / GitHub Actions variables / user-secrets.
-- Render's free tier sleeps when idle; the frontend retries on load to ride out the cold start.
+- No secrets in source. Provide them via the consolidated API's app settings / Key Vault / user-secrets.
+- The frontend retries on load to ride out a cold start (the consolidated API runs Always On).
 - Document extraction needs no key or network — it runs in-process.
