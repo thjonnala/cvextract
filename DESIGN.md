@@ -3,7 +3,7 @@
 **Resume Matching & Scoring** — a full-stack app that scores a CV against a target role.
 A user picks a role, uploads a CV (PDF/DOCX), and the system extracts the CV text, compares
 it against the role's job description, and returns a **match verdict**, a **match percentage**,
-and the candidate's **top 3 skills** with confidence percentages plus a short rationale.
+and the candidate's **top 10 skills** with confidence percentages plus a short rationale.
 
 > All diagrams are written in [Mermaid](https://mermaid.js.org/). GitHub, VS Code (with the
 > Markdown Preview Mermaid extension), and most Markdown viewers render them inline.
@@ -255,7 +255,7 @@ classDiagram
         +string Skill
         +int Percentage
     }
-    ScoringResult "1" o-- "3" SkillScore
+    ScoringResult "1" o-- "1..10" SkillScore
     ScoringService ..> ScoringResult : returns
 
     class ResumeController {
@@ -288,7 +288,7 @@ classDiagram
         +string Skill
         +int Percentage
     }
-    AnalyzeResponseDto "1" o-- "3" SkillScoreDto
+    AnalyzeResponseDto "1" o-- "1..10" SkillScoreDto
     ResumeController ..> AnalyzeResponseDto : produces
 ```
 
@@ -345,7 +345,7 @@ sequenceDiagram
     GW->>AO: Chat completion (JSON output)
     AO-->>GW: raw JSON text
     GW-->>SS: raw
-    SS->>SS: Extract JSON, parse, clamp 0-100,<br/>guarantee 3 skills, apply threshold
+    SS->>SS: Extract JSON, parse, clamp 0-100,<br/>cap at 10 skills, apply threshold
     alt scoring/parse fails
         SS-->>RC: ScoringException
         RC-->>FE: 502 Bad Gateway
@@ -353,7 +353,7 @@ sequenceDiagram
     SS-->>RC: ScoringResult
 
     RC-->>FE: 200 OK (AnalyzeResponseDto)
-    FE->>U: Render verdict, match bar, 3 skill bars, summary
+    FE->>U: Render verdict, match bar, up to 10 skill bars, summary
 ```
 
 ---
@@ -421,7 +421,7 @@ flowchart TD
     callgw --> parse[Extract + parse JSON]
     parse --> parseOk{valid JSON?}
     parseOk -- no --> e502a[502: malformed/invalid]
-    parseOk -- yes --> normalize[Clamp 0-100, force 3 skills,<br/>apply match threshold]
+    parseOk -- yes --> normalize[Clamp 0-100, cap at 10 skills,<br/>apply match threshold]
     normalize --> ok200[200: AnalyzeResponseDto]
 
     classDef err fill:#fdecea,stroke:#d93025,color:#000;
@@ -514,7 +514,7 @@ flowchart LR
     ds1 -->|"description + required skills"| p4
     p2 -->|"cvText"| p4
     p4 <-->|"prompts / JSON result"| oai
-    p4 -->|"AnalyzeResponseDto<br/>(verdict, %, top 3 skills, summary)"| user
+    p4 -->|"AnalyzeResponseDto<br/>(verdict, %, top 10 skills, summary)"| user
 ```
 
 ---
@@ -600,7 +600,7 @@ flowchart TB
 **Defensive guarantees in `ScoringService`:**
 - Tolerates prose/code-fence wrapping by extracting the outermost `{ ... }`.
 - Clamps `matchPercentage` and each skill `percentage` to `0–100`.
-- Guarantees **exactly 3** skills (pads with `N/A`/`0`).
+- Returns **up to 10** skills (falls back to a single `N/A`/`0` entry if the model returns none).
 - `isMatched = matchPercentage >= Scoring:MatchThreshold` (default 60).
 - Truncates CV text to **24,000 chars** before prompting.
 

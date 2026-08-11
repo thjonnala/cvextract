@@ -20,6 +20,9 @@ public sealed class ScoringService(
     // Keep CV text bounded so we don't blow the model context with very large resumes.
     private const int MaxCvChars = 24_000;
 
+    // How many top skills we ask the model for and surface to the caller.
+    private const int TopSkillCount = 10;
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -62,16 +65,15 @@ public sealed class ScoringService(
         {
           "matchPercentage": <integer 0-100>,
           "topSkills": [
-            { "skill": "<string>", "percentage": <integer 0-100> },
-            { "skill": "<string>", "percentage": <integer 0-100> },
             { "skill": "<string>", "percentage": <integer 0-100> }
           ],
           "summary": "<one concise sentence describing the match, including key gaps>"
         }
         Rules:
         - "matchPercentage" is your overall 0-100 assessment of fit for the role.
-        - "topSkills" must contain EXACTLY three skills the candidate demonstrates that are most
+        - "topSkills" must contain EXACTLY ten skills the candidate demonstrates that are most
           relevant to the role, each with a 0-100 confidence percentage. Order by percentage desc.
+          If the CV shows fewer than ten relevant skills, list every one you can support and stop.
         - "summary" is a single sentence (no line breaks).
         - Do not include markdown, code fences, comments, or any text outside the JSON object.
         """;
@@ -143,11 +145,12 @@ public sealed class ScoringService(
         var skills = (model.TopSkills ?? [])
             .Where(s => !string.IsNullOrWhiteSpace(s.Skill))
             .Select(s => new SkillScore(s.Skill!.Trim(), Math.Clamp(s.Percentage, 0, 100)))
-            .Take(3)
+            .Take(TopSkillCount)
             .ToList();
 
-        // Guarantee exactly three entries so the contract always holds.
-        while (skills.Count < 3)
+        // A CV may genuinely support fewer than TopSkillCount skills; only pad when the model
+        // returned nothing at all, so the caller always has something to render.
+        if (skills.Count == 0)
         {
             skills.Add(new SkillScore("N/A", 0));
         }

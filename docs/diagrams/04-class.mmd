@@ -62,7 +62,7 @@ classDiagram
         +string Skill
         +int Percentage
     }
-    ScoringResult "1" o-- "3" SkillScore
+    ScoringResult "1" o-- "1..10" SkillScore
     ScoringService ..> ScoringResult : returns
 
     class ResumeController {
@@ -95,5 +95,5 @@ classDiagram
         +string Skill
         +int Percentage
     }
-    AnalyzeResponseDto "1" o-- "3" SkillScoreDto
+    AnalyzeResponseDto "1" o-- "1..10" SkillScoreDto
     ResumeController ..> AnalyzeResponseDto : produces

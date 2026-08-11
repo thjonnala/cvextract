@@ -18,7 +18,7 @@ flowchart TD
     callgw --> parse[Extract + parse JSON]
     parse --> parseOk{valid JSON?}
     parseOk -- no --> e502a[502: malformed/invalid]
-    parseOk -- yes --> normalize[Clamp 0-100, force 3 skills,<br/>apply match threshold]
+    parseOk -- yes --> normalize[Clamp 0-100, cap at 10 skills,<br/>apply match threshold]
     normalize --> ok200[200: AnalyzeResponseDto]
 
     classDef err fill:#fdecea,stroke:#d93025,color:#000;

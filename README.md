@@ -2,7 +2,7 @@
 
 A full-stack app that scores a CV against a target role. Pick a role, upload a CV (PDF or DOCX),
 and the system extracts the CV text, compares it against the role's job description, and returns a
-**match verdict**, a **match percentage**, and the candidate's **top 3 skills** with confidence
+**match verdict**, a **match percentage**, and the candidate's **top 10 skills** with confidence
 percentages plus a short rationale.
 
 A static **GitHub Pages** frontend calling the consolidated **thiru-apps-api** (Azure):

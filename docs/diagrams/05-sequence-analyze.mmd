@@ -44,7 +44,7 @@ sequenceDiagram
     GW->>AO: Chat completion (JSON output)
     AO-->>GW: raw JSON text
     GW-->>SS: raw
-    SS->>SS: Extract JSON, parse, clamp 0-100,<br/>guarantee 3 skills, apply threshold
+    SS->>SS: Extract JSON, parse, clamp 0-100,<br/>cap at 10 skills, apply threshold
     alt scoring/parse fails
         SS-->>RC: ScoringException
         RC-->>FE: 502 Bad Gateway
@@ -52,4 +52,4 @@ sequenceDiagram
     SS-->>RC: ScoringResult
 
     RC-->>FE: 200 OK (AnalyzeResponseDto)
-    FE->>U: Render verdict, match bar, 3 skill bars, summary
+    FE->>U: Render verdict, match bar, up to 10 skill bars, summary

@@ -11,6 +11,9 @@ namespace CvExtract.Api.Services.Mocks;
 public sealed class MockChatCompletionGateway(ILogger<MockChatCompletionGateway> logger)
     : IChatCompletionGateway
 {
+    // Mirrors ScoringService.TopSkillCount so the mock returns the same shape as the real model.
+    private const int TopSkillCount = 10;
+
     public Task<string> GetJsonCompletionAsync(
         string systemPrompt,
         string userPrompt,
@@ -40,8 +43,11 @@ public sealed class MockChatCompletionGateway(ILogger<MockChatCompletionGateway>
             ? 50
             : (int)Math.Round(100.0 * matched / skills.Count);
 
-        var topSkills = scored.Take(3).Select(s => new { skill = s.Skill, percentage = s.Percentage }).ToList();
-        while (topSkills.Count < 3)
+        var topSkills = scored
+            .Take(TopSkillCount)
+            .Select(s => new { skill = s.Skill, percentage = s.Percentage })
+            .ToList();
+        if (topSkills.Count == 0)
         {
             topSkills.Add(new { skill = "General Software Engineering", percentage = 60 });
         }

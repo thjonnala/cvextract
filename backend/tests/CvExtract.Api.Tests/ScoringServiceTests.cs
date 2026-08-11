@@ -33,7 +33,14 @@ public class ScoringServiceTests
           "topSkills": [
             { "skill": "React", "percentage": 92 },
             { "skill": "C#", "percentage": 85 },
-            { "skill": "Azure SQL", "percentage": 70 }
+            { "skill": "Azure SQL", "percentage": 70 },
+            { "skill": "TypeScript", "percentage": 68 },
+            { "skill": "ASP.NET Core", "percentage": 66 },
+            { "skill": "Docker", "percentage": 60 },
+            { "skill": "CI/CD", "percentage": 55 },
+            { "skill": "REST APIs", "percentage": 52 },
+            { "skill": "Unit testing", "percentage": 50 },
+            { "skill": "Git", "percentage": 48 }
           ],
           "summary": "Strong full-stack alignment."
         }
@@ -44,7 +51,7 @@ public class ScoringServiceTests
 
         Assert.Equal(82, result.MatchPercentage);
         Assert.True(result.IsMatched);
-        Assert.Equal(3, result.TopSkills.Count);
+        Assert.Equal(10, result.TopSkills.Count);
         Assert.Equal("React", result.TopSkills[0].Skill);
         Assert.Equal(92, result.TopSkills[0].Percentage);
         Assert.Equal("Strong full-stack alignment.", result.Summary);
@@ -99,7 +106,7 @@ public class ScoringServiceTests
     }
 
     [Fact]
-    public async Task ScoreAsync_PadsToExactlyThreeSkills()
+    public async Task ScoreAsync_KeepsFewerThanTenSkillsAsIs()
     {
         const string json = """
         { "matchPercentage": 70, "topSkills": [ {"skill":"React","percentage":90} ], "summary": "One skill." }
@@ -107,7 +114,34 @@ public class ScoringServiceTests
 
         var result = await CreateService(GatewayReturning(json)).ScoreAsync(Cv, Jd, Skills);
 
-        Assert.Equal(3, result.TopSkills.Count);
+        var only = Assert.Single(result.TopSkills);
+        Assert.Equal("React", only.Skill);
+    }
+
+    [Fact]
+    public async Task ScoreAsync_CapsAtTenSkills()
+    {
+        var entries = string.Join(",", Enumerable.Range(1, 15).Select(i => $"{{\"skill\":\"s{i}\",\"percentage\":50}}"));
+        var json = $$"""
+        { "matchPercentage": 70, "topSkills": [{{entries}}], "summary": "Many skills." }
+        """;
+
+        var result = await CreateService(GatewayReturning(json)).ScoreAsync(Cv, Jd, Skills);
+
+        Assert.Equal(10, result.TopSkills.Count);
+    }
+
+    [Fact]
+    public async Task ScoreAsync_NoSkills_PadsWithSinglePlaceholder()
+    {
+        const string json = """
+        { "matchPercentage": 70, "topSkills": [], "summary": "No skills." }
+        """;
+
+        var result = await CreateService(GatewayReturning(json)).ScoreAsync(Cv, Jd, Skills);
+
+        var placeholder = Assert.Single(result.TopSkills);
+        Assert.Equal("N/A", placeholder.Skill);
     }
 
     [Fact]
